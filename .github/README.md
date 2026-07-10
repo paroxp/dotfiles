@@ -176,6 +176,7 @@ are the exception and keep CRLF.
 | Git | `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
+| AI | `.config/ai/AGENTS.md`, `.claude/`, `.config/opencode/` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 

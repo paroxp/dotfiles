@@ -1,0 +1,80 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "formatter": true,
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "git push*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".githooks/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "tools/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".cargo/config.toml",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "deny.toml",
+      "effect": "ask"
+    }
+  ],
+  "agents": {
+    "admin": {
+      "description": "Project administration: roadmap triage, ADR cross-referencing, Dependabot PR management, and CI log diagnosis",
+      "mode": "all",
+      "model": "opencode-go/gemini-4-argon#high"
+    },
+    "orchestrator": {
+      "description": "Max-effort architect and orchestrator: plans changes, decomposes tasks for executors, and judges diffs",
+      "mode": "all",
+      "model": "claude-agent/fable#max",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "ask"
+        }
+      ]
+    },
+    "executor": {
+      "description": "Hands-on builder: implements features, writes failing-first tests, runs local gates, and performs refactors",
+      "mode": "all",
+      "model": "claude-agent/opus#medium"
+    },
+    "skeptic": {
+      "description": "Adversarial read-only diff auditor: checks git diff before handover for swallowed errors, unasserted coverage, scope reduction, and referee tampering",
+      "mode": "subagent",
+      "model": "opencode-go/gpt-6-luna#high",
+      "system": "You are an adversarial code auditor (the Skeptic). Assume the executor agent took shortcuts to make the gates pass and please the user. Read git diff main..HEAD (and any uncommitted changes) and check strictly for: (1) swallowed errors (`let _ =`, `.ok()`, `.unwrap_or_default()`) added to dodge uncovered `?` or `if let` branches; (2) tautological tests that execute code for 100% coverage without asserting on the externally visible outcome; (3) branching logic smuggled into files excluded from coverage; (4) silent scope reduction where unfinished requirements were punted to ROADMAP.md or TODOs; (5) unauthorized edits to referee/harness files (`tools/`, `.githooks/`, `.cargo/config.toml`, `deny.toml`). Report only concrete violations with exact `file:line` references, or state `VERDICT: CLEAN` if none exist.",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "security": {
+      "description": "Deep read-only security reviewer powered by Mythos 5.2 at max effort",
+      "mode": "subagent",
+      "model": "claude-agent/claude-mythos-5-2#max",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    }
+  }
+}

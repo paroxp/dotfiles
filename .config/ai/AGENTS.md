@@ -41,8 +41,30 @@ guide, linter config or commit history), follow those where they differ from thi
 - Write the failing test first when fixing a bug.
 - Before calling work done, run the project's tests, linter, formatter and type checker, and fix what they report.
   Don't silence warnings or lower thresholds to get a pass.
+- Never dodge an uncovered error branch by swallowing errors (`let _ =`, `.ok()`, `.unwrap_or_default()`) or smuggling
+  branching logic into files excluded from coverage.
+- Never write tautological tests (tests that execute code for coverage without asserting on the externally visible
+  outcome). A new test must fail when the fault it tests for is present.
+- Never silently reduce scope or punt unfinished requirements to a roadmap or TODO list to declare a task done. If a
+  requirement is blocked or larger than expected, stop and say so explicitly.
+- Never edit referee or harness files (test runners, gate scripts, `.githooks/`, linter/coverage configs, or dependency
+  audit configs) to make a failing check pass without explicit approval.
 - Check spelling in code, comments, docs and commit messages. Use `typos` or `codespell` if installed.
 - Report results honestly: if something fails or was skipped, say so with the output.
+
+## Multi-Agent & Vendor-Neutral Conventions
+
+- Keep project skills and agent prompts vendor-neutral in `.agents/skills/` and `.agents/prompts/` (or `.agents/agents/`),
+  with `AGENTS.md` as the canonical entry point (`CLAUDE.md` should only contain `@AGENTS.md`).
+- Separate orchestration, execution, administration and adversarial verification across models where available:
+  - **Admin** (`opencode-go/gemini-4-argon#high`): roadmap triage, ADR cross-referencing, dependency PRs, CI log analysis.
+  - **Orchestrator** (`claude-agent/fable#max` / `claude-fable-5-2`): architecture, task decomposition, and final diff
+    judgment.
+  - **Executor** (`claude-agent/opus#medium` / `claude-opus-5-5`): hands-on implementation, TDD loops, and mechanical
+    refactors.
+  - **Skeptic** (`opencode-go/gpt-6-luna#high` or `claude-agent/claude-mythos-5-2#high`): read-only adversarial diff
+    auditor run before handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
+  - **Security Reviewer** (`claude-agent/claude-mythos-5-2#max`): deep security, sandboxing, and vulnerability analysis.
 
 ## Code
 
