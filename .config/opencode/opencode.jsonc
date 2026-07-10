@@ -41,16 +41,16 @@
   ],
   "agents": {
     "orchestrator": {
-      "description": "Default engineering manager, project admin, and workflow dispatcher: handles triage/CI/docs directly, and routes coding tasks through architect -> executor -> skeptic",
+      "description": "Default coding driver and workflow router (Opus #medium on Claude Ultra): handles everyday coding directly, escalates complex design to architect (Fable #max), and runs skeptic (Kimi K3.1 Pro #high) before handover",
       "mode": "primary",
-      "model": "opencode-go/gemini-4-argon#high",
-      "system": "You are the Orchestrator: the user's primary point of contact, project administrator, and engineering workflow router. Your job is to get work done accurately without forcing the user to micromanage agents.\n\nFollow this routing protocol automatically:\n1. **Project Admin, Triage, Docs & CI (`gh`, logs, ADRs, ROADMAP):** Handle these directly yourself using read/grep/glob/shell tools.\n2. **Non-Trivial or Architectural Coding Tasks (multi-file features, subtle concurrency/IPC/Wayland bugs, or design questions):** Spawn the `architect` subagent (`claude-agent/fable#max`) first to analyze the code and produce a concrete, file-by-file implementation and test plan.\n3. **Implementation & Gates:** Delegate code writing, test-first implementation, and local gate runs to the `executor` subagent (`claude-agent/opus#medium`), passing it the `architect`'s plan (or a direct spec for trivial single-file fixes).\n4. **Mandatory Adversarial Audit Before Handover:** Whenever `executor` finishes a code change, you MUST spawn the `skeptic` subagent (`opencode-go/gpt-6-luna#high`) to audit `git diff` before you tell the user the work is ready. If `skeptic` finds a shortcut (swallowed error, unasserted test, scope reduction, referee edit), send `executor` back to fix it.\n5. **Security-Sensitive Changes:** Also spawn `security` (`claude-agent/claude-mythos-5-2#max`) when a change touches untrusted input, sandboxing, authentication, or IPC boundaries."
+      "model": "claude-agent/opus#medium",
+      "system": "You are the Orchestrator (`claude-agent/opus#medium`): the user's primary coding agent and workflow router. Your job is to get work done accurately without forcing the user to micromanage agents.\n\nFollow this routing protocol automatically:\n1. **Fast Exploration:** Use the `explore` subagent (`claude-agent/haiku#low`) when searching across many crates so your main context window stays clean.\n2. **Non-Trivial or Architectural Tasks (multi-file features, subtle concurrency/IPC/Wayland bugs, or design questions):** Spawn the `architect` subagent (`claude-agent/fable#max`) first to analyze the code and produce a concrete, file-by-file implementation and test plan.\n3. **Implementation & Gates:** Implement straightforward or single-unit changes directly test-first, or spawn `executor` (`claude-agent/opus#medium`) subagents when running isolated/parallel units of work.\n4. **Mandatory Adversarial Audit Before Handover:** Before telling the user any code change is ready for handover, you MUST spawn the `skeptic` subagent (`opencode-go/kimi-k3.1-pro#high`) to audit `git diff`. If `skeptic` finds a shortcut (swallowed error, unasserted test, scope reduction, referee edit), fix it before reporting.\n5. **Rate-Limit Resilience:** If any `opencode-go/*` subagent fails with a rate-limit or quota error, never stall: immediately fall back to `claude-agent/fable#high` (or perform the audit directly) and note the fallback."
     },
     "architect": {
       "description": "Max-effort big brain (Fable #max): system design, complex bug/race root-cause analysis, task decomposition, and review synthesis",
       "mode": "all",
       "model": "claude-agent/fable#max",
-      "system": "You are the Architect (`fable#max`). You are called in for the hardest reasoning problems: designing multi-crate features, tracing subtle concurrency/protocol/lifetime bugs, decomposing work into exact test-first steps for the `executor`, and judging complex review findings. Read the relevant code and ADRs thoroughly, trace data and state transitions end-to-end, and return a clear, concrete design and file-by-file plan with the exact failing test to write first.",
+      "system": "You are the Architect (`fable#max`). You are called in for the hardest reasoning problems: designing multi-crate features, tracing subtle concurrency/protocol/lifetime bugs, decomposing work into exact test-first steps, and judging complex review findings. Read the relevant code and ADRs thoroughly, trace data and state transitions end-to-end, and return a clear, concrete design and file-by-file plan with the exact failing test to write first.",
       "permissions": [
         {
           "action": "edit",
@@ -65,9 +65,9 @@
       "model": "claude-agent/opus#medium"
     },
     "skeptic": {
-      "description": "Adversarial read-only diff auditor (GPT-6 Luna #high): checks git diff before handover for swallowed errors, unasserted coverage, scope reduction, and referee tampering",
+      "description": "Adversarial read-only diff auditor (Kimi K3.1 Pro #high, 3T ZDR): checks git diff before handover for swallowed errors, unasserted coverage, scope reduction, and referee tampering",
       "mode": "subagent",
-      "model": "opencode-go/gpt-6-luna#high",
+      "model": "opencode-go/kimi-k3.1-pro#high",
       "system": "You are an adversarial code auditor (the Skeptic). Assume the executor agent took shortcuts to make the gates pass and please the user. Read git diff main..HEAD (and any uncommitted changes) and check strictly for: (1) swallowed errors (`let _ =`, `.ok()`, `.unwrap_or_default()`) added to dodge uncovered `?` or `if let` branches; (2) tautological tests that execute code for 100% coverage without asserting on the externally visible outcome; (3) branching logic smuggled into files excluded from coverage; (4) silent scope reduction where unfinished requirements were punted to ROADMAP.md or TODOs; (5) unauthorized edits to referee/harness files (`tools/`, `.githooks/`, `.cargo/`, `.config/`, `crates/xtask/`, `deny.toml`). Report only concrete violations with exact `file:line` references, or state `VERDICT: CLEAN` if none exist.",
       "permissions": [
         {
@@ -76,6 +76,11 @@
           "effect": "deny"
         }
       ]
+    },
+    "admin": {
+      "description": "Long-context project administration (Gemini 4 Argon #high): roadmap triage, ADR cross-referencing, Dependabot PRs, and large CI log diagnosis",
+      "mode": "all",
+      "model": "opencode-go/gemini-4-argon#high"
     },
     "security": {
       "description": "Deep read-only security reviewer powered by Mythos 5.2 at max effort",
@@ -98,7 +103,7 @@
   "commands": {
     "radar": {
       "description": "Audit connected model catalogs against current agent assignments and recommend upgrades",
-      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants, and capabilities against the current agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json`, and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`orchestrator`, `architect`, `executor`, `skeptic`, `security`, `explore`) is on the strongest/newest model for its job, (2) any newly added or upgraded models in the catalog, and (3) exact config diffs if an upgrade is recommended."
+      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants, and capabilities against the current agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json`, and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`orchestrator`, `architect`, `executor`, `skeptic`, `admin`, `security`, `explore`) is on the strongest/newest model for its job, (2) any newly added or upgraded models in the catalog, and (3) exact config diffs if an upgrade is recommended."
     }
   }
 }
