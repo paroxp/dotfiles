@@ -19,7 +19,17 @@
     },
     {
       "action": "edit",
-      "resource": ".cargo/config.toml",
+      "resource": ".cargo/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".config/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "crates/xtask/**",
       "effect": "ask"
     },
     {
