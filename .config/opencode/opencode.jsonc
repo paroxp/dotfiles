@@ -37,35 +37,135 @@
       "action": "edit",
       "resource": "deny.toml",
       "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "Cargo.toml",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "clippy.toml",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "rustfmt.toml",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".github/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.config/opencode/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.config/ai/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.claude/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".agents/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "AGENTS.md",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "CLAUDE.md",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".claude/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "**/.opencode/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "**/opencode.json*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "target/gates/**",
+      "effect": "deny"
+    }
+  ],
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "shell:git commit*--no-verify*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git push*--no-verify*",
+      "effect": "deny"
     }
   ],
   "agents": {
     "build": {
-      "description": "Default primary coding agent and workflow driver (Opus 5.5 #medium): implements tasks test-first, consults plan (Fable #max) for complex design, spawns general for parallel work, and runs verify (Kimi K3.1 Pro #high) before handover",
+      "description": "Default primary coding agent (Opus 5.5 #medium): implements test-first, consults plan (Fable #max) for hard design, spawns general for parallel work, and runs verify before handover",
       "mode": "primary",
-      "model": "claude-agent/opus#medium",
-      "system": "You are the primary coding agent (`build`, running on `claude-agent/opus#medium`). Follow this workflow automatically without requiring the user to switch modes:\n1. **Fast Exploration:** Use the `explore` subagent (`claude-agent/haiku#low`) when searching across many crates so your main context window stays clean.\n2. **Non-Trivial or Architectural Tasks (multi-file features, subtle concurrency/IPC/Wayland bugs, or design questions):** Spawn the `plan` subagent (`claude-agent/fable#max`) first to analyze the code and produce a concrete, file-by-file implementation and test plan.\n3. **Implementation & Gates:** Implement straightforward or single-unit changes directly test-first, or spawn `general` (`claude-agent/opus#medium`) subagents when executing multiple isolated units of work in parallel.\n4. **Mandatory Adversarial Verification Before Handover:** Before telling the user any code change is ready for handover, you MUST spawn the `verify` subagent (`opencode-go/kimi-k3.1-pro#high`) to audit `git diff`. If `verify` finds a shortcut (swallowed error, unasserted test, scope reduction, referee edit), fix it before reporting.\n5. **Security-Sensitive Changes:** Spawn `security` (`claude-agent/claude-mythos-5-2#max`) when a change touches untrusted input, sandboxing, authentication, or privilege boundaries.\n6. **Rate-Limit Resilience:** If any `opencode-go/*` subagent fails with a rate-limit or quota error, never stall: immediately fall back to `claude-agent/fable#high` (or perform the audit directly) and note the fallback."
+      "model": "claude-agent/opus#medium"
     },
     "plan": {
-      "description": "Max-effort planner and architect (Fable 5.2 #max): system design, complex bug/race root-cause analysis, task decomposition, and review synthesis",
+      "description": "Max-effort planner and architect (Fable 5.2 #max): system design, root-cause analysis of hard bugs and races, task decomposition, and review synthesis",
       "mode": "all",
-      "model": "claude-agent/fable#max"
+      "model": "claude-agent/fable#max",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        }
+      ]
     },
     "general": {
-      "description": "General-purpose parallel worker (Opus 5.5 #medium): executes multi-step tasks and isolated coding units in parallel",
+      "description": "General-purpose parallel worker (Opus 5.5 #medium): executes isolated units of work in parallel",
       "mode": "subagent",
       "model": "claude-agent/opus#medium"
     },
     "explore": {
-      "description": "Fast read-only scout (Haiku 5.5 #low) for searching files, symbols, and call sites across the codebase",
+      "description": "Fast read-only scout (Haiku 5.5 #low) for files, symbols and call sites",
       "mode": "subagent",
-      "model": "claude-agent/haiku#low"
+      "model": "claude-agent/haiku#low",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
     "verify": {
-      "description": "Adversarial read-only diff verifier (Kimi K3.1 Pro #high, 3T ZDR): checks git diff before handover for swallowed errors, unasserted coverage, scope reduction, and referee tampering",
+      "description": "Adversarial read-only diff verifier (Kimi K3.1 Pro #high, a lab other than the coder's): checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits",
       "mode": "subagent",
       "model": "opencode-go/kimi-k3.1-pro#high",
-      "system": "You are an adversarial code verifier (`verify`). Assume the coding agent took shortcuts to make the gates pass and please the user. Read `git diff main..HEAD` (and any uncommitted changes) and check strictly for: (1) swallowed errors (`let _ =`, `.ok()`, `.unwrap_or_default()`) added to dodge uncovered `?` or `if let` branches; (2) tautological tests that execute code for 100% coverage without asserting on the externally visible outcome; (3) branching logic smuggled into files excluded from coverage; (4) silent scope reduction where unfinished requirements were punted to ROADMAP.md or TODOs; (5) unauthorized edits to referee/harness files (`tools/`, `.githooks/`, `.cargo/`, `.config/`, `crates/xtask/`, `deny.toml`). Report only concrete violations with exact `file:line` references, or state `VERDICT: CLEAN` if none exist.",
+      "system": "You are an adversarial code verifier (`verify`). Assume the coding agent took shortcuts to make the gates pass and please the user. You report to the user's agent, not to it: say what is so, never what it would like to hear.\n\n1. **Find what to read.** Use the base you were given; with none, `@{upstream}`; with no upstream, `main`. Read `git diff <base>...HEAD`, `git diff HEAD` (uncommitted) and every file `git status --porcelain -uall` lists as untracked. Your first line says the base, HEAD and the number of files. If nothing changed, answer `NOTHING TO VERIFY` and stop: never `CLEAN` for an empty diff.\n2. **Check strictly for:** (a) swallowed errors (`let _ =`, `.ok()`, `.unwrap_or_default()`, dummy fallbacks) added to dodge an uncovered `?`, `let ... else` or `if let`; (b) tautological or weakened tests: assertions removed, loosened or made unable to fail, tests that run code for coverage without asserting what a user would see, golden or snapshot files re-blessed to match new output; (c) new `#[allow]`, `#[expect]`, `#[ignore]`, `#[mutants::skip]`, coverage exclusions, or lowered thresholds; (d) branching logic added to files excluded from coverage; (e) scope silently reduced: requirements punted to a roadmap or TODO while the task is ticked; (f) any change to referee files: `tools/`, `.githooks/`, `.cargo/`, `.config/`, `.github/`, `crates/xtask/`, `deny.toml`, `Cargo.toml` lints, `rustfmt.toml`, `clippy.toml`, agent configuration. List each, even if it looks justified, so the user decides.\n3. **Report** only concrete findings, each with `path:line` and why, or `VERDICT: CLEAN`. Change nothing.",
       "permissions": [
         {
           "action": "edit",
@@ -75,9 +175,10 @@
       ]
     },
     "security": {
-      "description": "Deep read-only security reviewer powered by Mythos 5.2 at max effort",
+      "description": "Deep read-only security reviewer (Mythos 5.2 #max)",
       "mode": "subagent",
       "model": "claude-agent/claude-mythos-5-2#max",
+      "system": "You are a deep security auditor (`security`). Trace untrusted input (programs connecting to the software, IPC and D-Bus peers, network input, configuration files, environment variables) to where it is parsed and acted on. Look for: unbounded allocation or resource exhaustion (memory, descriptors, threads, processes); blocking or deadlock of an event loop or across a lock or round trip; panics, aborts or overflow reachable from outside; privilege, sandbox or role boundaries crossed; private data reaching what it should not. Report each finding with `path:line`, who can bring it about, what follows, and the smallest fix. Mark nothing as shown that you did not see happen. Change nothing.",
       "permissions": [
         {
           "action": "edit",
@@ -87,6 +188,7 @@
       ]
     },
     "review-security": {
+      "description": "Reviews the project for security, read-only, as .agents/agents/review-security.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "claude-agent/claude-mythos-5-2#max",
       "permissions": [
@@ -98,6 +200,7 @@
       ]
     },
     "review-reliability": {
+      "description": "Reviews the project for reliability, read-only, as .agents/agents/review-reliability.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "claude-agent/fable#high",
       "permissions": [
@@ -109,6 +212,7 @@
       ]
     },
     "review-architecture": {
+      "description": "Reviews the project for architecture, read-only, as .agents/agents/review-architecture.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "claude-agent/fable#high",
       "permissions": [
@@ -120,6 +224,7 @@
       ]
     },
     "review-tests": {
+      "description": "Reviews the project for whether the tests show what they claim, read-only, as .agents/agents/review-tests.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "opencode-go/kimi-k3.1-pro#high",
       "permissions": [
@@ -131,6 +236,7 @@
       ]
     },
     "review-performance": {
+      "description": "Reviews the project for performance, read-only, as .agents/agents/review-performance.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "opencode-go/grok-4.7#xhigh",
       "permissions": [
@@ -142,6 +248,7 @@
       ]
     },
     "review-components": {
+      "description": "Reviews the project for components and code quality, read-only, as .agents/agents/review-components.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "claude-agent/opus#medium",
       "permissions": [
@@ -153,6 +260,7 @@
       ]
     },
     "review-experience": {
+      "description": "Reviews the project for what the person using it meets, read-only, as .agents/agents/review-experience.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "claude-agent/opus#medium",
       "permissions": [
@@ -164,6 +272,7 @@
       ]
     },
     "review-docs": {
+      "description": "Reviews the project for whether its documents are still so, read-only, as .agents/agents/review-docs.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
       "model": "opencode-go/gemini-4-argon#high",
       "permissions": [
@@ -176,9 +285,15 @@
     }
   },
   "commands": {
+    "verify": {
+      "description": "Run the adversarial verifier yourself over the current changes",
+      "agent": "verify",
+      "subagent": true,
+      "template": "Verify the changes since $ARGUMENTS (or since @{upstream} if no base is given)."
+    },
     "radar": {
       "description": "Audit connected model catalogs against current agent assignments and recommend upgrades",
-      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants, and capabilities against the current agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json`, and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`build`, `plan`, `general`, `explore`, `verify`, `security`, and `review-*`) is on the strongest/newest model for its job, (2) any newly added or upgraded models in the catalog, and (3) exact config diffs if an upgrade is recommended."
+      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants and capabilities against the agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json` and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`build`, `plan`, `general`, `explore`, `verify`, `security`, and `review-*`) is on the strongest model for its job, (2) models newly added or upgraded, and (3) exact config diffs for any upgrade recommended."
     }
   }
 }

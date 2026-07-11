@@ -72,19 +72,24 @@ guide, linter config or commit history), follow those where they differ from thi
     run before handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
   - **`security`** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`, subagent): deep read-only security,
     sandboxing, and untrusted-input vulnerability auditor.
-- **Multi-Lab Review Ensemble:** When running multi-dimension reviews in OpenCode, distribute dimensions across model
-  families to eliminate monoculture blind spots:
+- **Multi-Lab Review Ensemble (OpenCode only):** When running multi-dimension reviews in OpenCode, distribute dimensions
+  across model families to eliminate monoculture blind spots. Projects commit reviewer prompts without models; the
+  models are set in `~/.config/opencode/opencode.jsonc`, and in Claude Code reviewers run on the subagent model:
   - Security: `claude-agent/claude-mythos-5-2#max`
   - Reliability & Architecture: `claude-agent/fable#high`
   - Tests (anti-tautology / coverage audit): `opencode-go/kimi-k3.1-pro#high`
   - Performance (hot paths / algorithmic complexity): `opencode-go/grok-4.7#xhigh`
   - Components (DRY) & Experience (UX/a11y): `claude-agent/opus#medium`
   - Docs (ADR / manual / roadmap consistency): `opencode-go/gemini-4-argon#high`
-- **Automatic Escalation, Verification & Rate-Limit Fallback Rule:** Never rely on the user to remember to switch
-  agents. Before implementing a multi-file, architectural, or subtle concurrency change, consult `plan` (or the
-  `Advisor` tool in Claude Code). Before reporting any code change as ready for handover, run `verify` over the
-  `git diff` and include its verdict. If any `opencode-go/*` subagent fails with a rate-limit or quota error,
-  immediately fall back to `claude-agent/fable#high` (or perform the check directly) so the workflow never stalls.
+- **Automatic Escalation, Verification & Rate-Limit Fallback Rule (for the primary agent; subagents report back to
+  it instead):** Never rely on the user to remember to switch agents.
+  - Before an architectural, cross-crate, or subtle concurrency, protocol or lifetime change, consult `plan` (or the
+    `Advisor` tool in Claude Code). A routine change across a few files does not need it.
+  - Before reporting any code change as ready for handover, run `verify`, telling it the base the work started from
+    (or `@{upstream}`), and include its verdict verbatim, with `git diff --stat <base>` over the referee paths as a
+    command prints it.
+  - If an `opencode-go/*` subagent fails with a rate-limit or quota error, run the same subagent again on
+    `claude-agent/fable#high`. Never do its check yourself: the agent that made a change does not audit it.
 
 ## Code
 
