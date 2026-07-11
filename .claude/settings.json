@@ -6,6 +6,7 @@
     "sessionUrl": false
   },
   "permissions": {
+    "defaultMode": "acceptEdits",
     "ask": [
       "Bash(git push:*)",
       "Edit(~/.config/opencode/**)",
