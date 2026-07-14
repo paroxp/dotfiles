@@ -68,8 +68,9 @@ guide, linter config or commit history), follow those where they differ from thi
     multi-unit refactors.
   - **`explore`** (`claude-agent/haiku#low` / `haiku`, subagent): ultra-fast read-only codebase scout to locate files,
     symbols, and call sites without polluting the main context window.
-  - **`verify`** (`opencode-go/kimi-k3.1-pro#high` or `fable`, subagent): mandatory read-only adversarial diff verifier
-    run before handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
+  - **`verify`** (`openai/gpt-6.2-sol#high`, else `opencode-go/kimi-k3.1-pro#high`, else `fable`, subagent):
+    mandatory read-only adversarial diff verifier run before handover to catch swallowed errors, unasserted coverage,
+    scope reduction, and referee tampering.
   - **`security`** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`, subagent): deep read-only security,
     sandboxing, and untrusted-input vulnerability auditor.
 - **Multi-Lab Review Ensemble (OpenCode only):** When running multi-dimension reviews in OpenCode, distribute dimensions
@@ -96,11 +97,12 @@ guide, linter config or commit history), follow those where they differ from thi
     is a `REFEREE` one, a change to a referee file, which the user decides on and which is not "fixed". Never
     tell `verify` what not to raise or that a finding is settled: answer a finding you dispute in the report to the
     user, who decides.
-  - If an `opencode-go/*` subagent fails to give a verdict of its own, whatever the cause (a rate limit or quota, a
-    missing or expired key, an outage or a timeout), run the same subagent again on `claude-agent/fable#high`. Say
-    in the report which model gave the verdict and why it was not the usual one, quoting the failure as it was
-    printed, and give it to the new run as well. Never do its check yourself: the agent that made a change does
-    not audit it.
+  - If a subagent on an `openai/*` or `opencode-go/*` model fails to give a verdict of its own, whatever the cause (a
+    rate limit or quota, a missing or expired key, an outage or a timeout), run the same subagent again on the next
+    model in its chain: for `verify`, `opencode-go/kimi-k3.1-pro#high` and then `claude-agent/fable#high`; for any
+    other, `openai/gpt-6.2-sol#high` and then `claude-agent/fable#high`. Say in the report which model gave the
+    verdict and why it was not the usual one, quoting each failure as it was printed, and give those to the new run
+    as well. Never do its check yourself: the agent that made a change does not audit it.
 
 ## Code
 
