@@ -59,7 +59,7 @@ guide, linter config or commit history), follow those where they differ from thi
 - Use OpenCode's native agent names (`build`, `plan`, `general`, `explore`) plus two dedicated read-only verification
   subagents (`verify`, `security`), and prefer rolling family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned
   point-release numbers so upgrades apply automatically:
-  - **`build`** (`claude-agent/opus#medium` / `opus`, default primary agent): daily coding driver and workflow router.
+  - **`build`** (`claude-agent/fable#medium` / `fable`, default primary agent): daily coding driver and workflow router.
     Implements direct tasks test-first, spawns `general` for parallel work, consults `plan` for complex architecture,
     and runs `verify` before reporting work done.
   - **`plan`** (`claude-agent/fable#max` / `fable`, primary `Shift+Tab` mode & subagent): max-effort planner and

@@ -94,9 +94,9 @@
   ],
   "agents": {
     "build": {
-      "description": "Default primary coding agent (Opus 5.5 #medium): implements test-first, consults plan (Fable #max) for hard design, spawns general for parallel work, and runs verify before handover",
+      "description": "Default primary coding agent (Fable 5.2 #medium): implements test-first, consults plan (Fable #max) for hard design, spawns general for parallel work, and runs verify before handover",
       "mode": "primary",
-      "model": "claude-agent/opus#medium"
+      "model": "claude-agent/fable#medium"
     },
     "plan": {
       "description": "Max-effort planner and architect (Fable 5.2 #max): system design, root-cause analysis of hard bugs and races, task decomposition, and review synthesis",
