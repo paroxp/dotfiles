@@ -88,8 +88,19 @@ guide, linter config or commit history), follow those where they differ from thi
   - Before reporting any code change as ready for handover, run `verify`, telling it the base the work started from
     (or `@{upstream}`), and include its verdict verbatim, with `git diff --stat <base>` over the referee paths as a
     command prints it.
-  - If an `opencode-go/*` subagent fails with a rate-limit or quota error, run the same subagent again on
-    `claude-agent/fable#high`. Never do its check yourself: the agent that made a change does not audit it.
+  - Start a new `verify` session for every run, and never send a follow-up into an earlier one: once its prompt cache
+    has expired, a follow-up bills that run's whole context again. Every run reads the whole change from the base.
+    After fixes, give the new run the base and the earlier run's session ID (in Claude Code, its report verbatim): it
+    reads that report and says of each finding whether it was fixed or dropped.
+  - A `BLOCKING` finding is fixed and re-checked; a `NOTE` is reported to the user and needs no further round, and so
+    is a `REFEREE` one, a change to a referee file, which the user decides on and which is not "fixed". Never
+    tell `verify` what not to raise or that a finding is settled: answer a finding you dispute in the report to the
+    user, who decides.
+  - If an `opencode-go/*` subagent fails to give a verdict of its own, whatever the cause (a rate limit or quota, a
+    missing or expired key, an outage or a timeout), run the same subagent again on `claude-agent/fable#high`. Say
+    in the report which model gave the verdict and why it was not the usual one, quoting the failure as it was
+    printed, and give it to the new run as well. Never do its check yourself: the agent that made a change does
+    not audit it.
 
 ## Code
 
