@@ -615,6 +615,11 @@ def opencode(arguments, command=("opencode",), timeout=TIMEOUT):
     ... except Failed as error:
     ...     print(error)
     opencode is not on PATH
+    >>> try:
+    ...     opencode(asked, (os.devnull,))
+    ... except Failed as error:
+    ...     print(error)
+    opencode could not be started (PermissionError)
     """
     try:
         done = subprocess.run([*command, *arguments], capture_output=True, stdin=subprocess.DEVNULL,
@@ -701,6 +706,14 @@ def exported(session, ask=opencode):
     'session+export+--+ses_1'
     >>> exported("--completions=fish", shows_arguments)
     {'id': '--completions?fish', 'failed': 'its ID is not as the ID of a session is'}
+
+    Whatever else goes wrong in reading one session is said of that session,
+    by the kind of error and without its words, which may be the record's:
+
+    >>> def broken(arguments):
+    ...     raise KeyError("what the record held")
+    >>> exported("ses_1", broken)
+    {'id': 'ses_1', 'failed': 'its record is not of the shape expected (KeyError)'}
 
     The ID asked for is the one kept, whatever the record says its own is:
 
@@ -1244,12 +1257,16 @@ __test__ = {
     ...     "ses_bytes": {"hex": "ff"},
     ...     "ses_gone": {"err": "Session not found\x07\n", "code": 1},
     ...     "ses_slow": {"sleep": 20, "json": {}},
+    ...     "ses_parent": {"json": {"info": {"agent": "verify", "parentID": ["ses_1"]}, "messages": [good]}},
+    ...     "ses_text": odd(content=[{"type": "text", "text": ["VERDICT: CLEAN"]}]),
     ...     "--completions=fish": an_export("build", good)}, timeout=2)
     >>> print(err, end="")
-    agent-usage: 4 sessions could not be read and are not counted:
+    agent-usage: 6 sessions could not be read and are not counted:
       ses_bytes: what opencode printed is not UTF-8
       ses_gone: opencode said: Session not found?
       ses_slow: opencode gave no answer in 2 seconds
+      ses_parent: the ID of its parent is not text
+      ses_text: a text is not text
       --completions?fish: its ID is not as the ID of a session is
     >>> status, out.splitlines()[0]
     (1, '2026-12-01 to 2026-12-01: 1 sessions, 1 steps')
