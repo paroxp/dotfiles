@@ -99,8 +99,8 @@ def shown(text, most=NAME, spaced=False):
     records names a model chose, as that of an agent it tried to start, and
     one of those must not reach the terminal as an escape sequence.
 
-    >>> shown("claude-agent/fable#medium"), shown("ses_dbd1f88e5ffe3scWsBUZzvNzj8"), shown(None), shown("")
-    ('claude-agent/fable#medium', 'ses_dbd1f88e5ffe3scWsBUZzvNzj8', '?', '?')
+    >>> shown("claude-agent/fable#medium"), shown("ses_0a1b2c3d4e5f6ghIJKLmnoPQR7"), shown(None), shown("")
+    ('claude-agent/fable#medium', 'ses_0a1b2c3d4e5f6ghIJKLmnoPQR7', '?', '?')
     >>> shown("evil\x1b[2Jname\n\tend\x07")
     'evil??2Jname??end?'
 
@@ -118,13 +118,13 @@ def shown(text, most=NAME, spaced=False):
     Letters that are printable but show as nothing, or turn the line round,
     are not let through either, nor digits and letters of other scripts:
 
-    >>> shown("aㅤb⠀c️d‮e٣fé")
+    >>> shown("a\u3164b\u2800c\ufe0fd\u202ee\u0663fé")
     'a?b?c?d?e?f?'
 
     What opencode says when it fails is words, and keeps its spaces, one at
     a time, on one line of at most 200 characters:
 
-    >>> shown("Session not found:\n   ses_1\x1b[2J ㅤ (try again)", 200, spaced=True)
+    >>> shown("Session not found:\n   ses_1\x1b[2J \u3164 (try again)", 200, spaced=True)
     'Session not found: ses_1??2J ? ?try again?'
     >>> len(shown("word " * 100, 200, spaced=True)), shown("  \n ", 200, spaced=True), shown(["a"]), shown(7)
     (200, '?', '?', '?')
@@ -236,7 +236,7 @@ def mark(verdict):
     The number is one a report could give, in our digits and not at any
     length:
 
-    >>> [mark(v) for v in ("BLOCKING (9999)", "BLOCKING (10000)", "BLOCKING (" + "7" * 500 + ")", "BLOCKING (٣)")]
+    >>> [mark(v) for v in ("BLOCKING (9999)", "BLOCKING (10000)", "BLOCKING (" + "7" * 500 + ")", "BLOCKING (\u0663)")]
     ['B9999', 'B', 'B', 'B']
     """
     kind = outcome(verdict)
