@@ -66,7 +66,9 @@ guide, linter config or commit history), follow those where they differ from thi
   - **`plan`**, the architect (`claude-agent/fable#max` / `fable`, primary `Shift+Tab` mode & subagent): max-effort
     planner for system design, concurrency/race diagnosis, multi-crate planning, and review synthesis.
   - **`general`**, the engineer (`claude-agent/fable#medium` / `fable`, subagent): writes the code and its tests,
-    test-first, a unit of work at a time, and reports what it changed, ran and left undone.
+    test-first, a unit of work at a time, and reports what it changed, ran and left undone. Each unit (a roadmap task,
+    a bug, the findings of one review) gets a new `general` session; a follow-up goes into an existing session only
+    for fixes to the unit that session did.
   - **`explore`** (`claude-agent/haiku#low` / `haiku`, subagent): ultra-fast read-only codebase scout to locate files,
     symbols, and call sites without polluting the main context window.
   - **`verify`** (`openai/gpt-6.2-sol#high`, else `opencode-go/kimi-k3.1-pro#high`, else `fable`, subagent):
