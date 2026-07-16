@@ -92,6 +92,12 @@ guide, linter config or commit history), follow those where they differ from thi
   - Before reporting any code change as ready for handover, run `verify`, telling it the base the work started from
     (or `@{upstream}`), and include its verdict verbatim, with `git diff --stat <base>` over the referee paths as a
     command prints it.
+  - With `verify`, run the reviewers the change calls for, over the same range. `security` is called for where the
+    change touches input from outside the program, authentication, the locking of a screen or a session, a secret or
+    other private data, or a sandbox or a permission. Where the project's own handover routine names reviewers for
+    kinds of change, follow it. What a reviewer shows to be so is put right before handover, test first, or said in
+    the report with the reason it was left. A fix made after `verify` has run calls for a new run: its verdict is of
+    the head it read. The report names each reviewer that ran and, where one that was called for did not, why.
   - Start a new `verify` session for every run, and never send a follow-up into an earlier one: once its prompt cache
     has expired, a follow-up bills that run's whole context again. Every run reads the whole change from the base.
     After fixes, give the new run the base and the earlier run's session ID (in Claude Code, its report verbatim): it
