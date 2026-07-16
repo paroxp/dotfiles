@@ -2,6 +2,15 @@
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "build",
   "formatter": true,
+  // Compact a session once it holds about 400k tokens, not at 85% of a
+  // window of a million: every step reads the whole conversation again,
+  // and that reading was three quarters of what build and general cost.
+  // A count of tokens to keep free, not a share of the window: a count as
+  // large as a model's window is ignored, so GPT-6.2 Sol and Grok, at
+  // 500k, keep the default and verify is not compacted at 200k.
+  "compaction": {
+    "buffer": 600000
+  },
   "permissions": [
     {
       "action": "shell",
