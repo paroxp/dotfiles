@@ -125,9 +125,9 @@
       ]
     },
     "general": {
-      "description": "The engineer (Fable 5.2 #medium): implements one unit of work test-first and reports back",
+      "description": "The engineer (Opus 5.5 #high): implements one unit of work test-first and reports back",
       "mode": "subagent",
-      "model": "claude-agent/fable#medium"
+      "model": "claude-agent/opus#high"
     },
     "explore": {
       "description": "Fast read-only scout (Haiku 5.5 #low) for files, symbols and call sites",
@@ -206,7 +206,7 @@
     "review-tests": {
       "description": "Reviews the project for whether the tests show what they claim, read-only, as .agents/agents/review-tests.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
-      "model": "opencode-go/kimi-k3.1-pro#high",
+      "model": "openai/gpt-6.2-sol#high",
       "permissions": [
         {
           "action": "edit",
@@ -230,7 +230,7 @@
     "review-components": {
       "description": "Reviews the project for components and code quality, read-only, as .agents/agents/review-components.md says. Started by the review skill, one of several at once.",
       "mode": "subagent",
-      "model": "claude-agent/opus#medium",
+      "model": "claude-agent/fable#high",
       "permissions": [
         {
           "action": "edit",
