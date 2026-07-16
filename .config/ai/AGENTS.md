@@ -68,7 +68,9 @@ guide, linter config or commit history), follow those where they differ from thi
   - **`general`**, the engineer (`claude-agent/fable#medium` / `fable`, subagent): writes the code and its tests,
     test-first, a unit of work at a time, and reports what it changed, ran and left undone. Each unit (a roadmap task,
     a bug, the findings of one review) gets a new `general` session; a follow-up goes into an existing session only
-    for fixes to the unit that session did.
+    for fixes to the unit that session did. It makes its changes to files with the `edit` and `write` tools, not by
+    a shell command (a script, `sed`, a redirection): the permission rules on `edit` see no change made through the
+    shell, and `agent-usage` counts none.
   - **`explore`** (`claude-agent/haiku#low` / `haiku`, subagent): ultra-fast read-only codebase scout to locate files,
     symbols, and call sites without polluting the main context window.
   - **`verify`** (`openai/gpt-6.2-sol#high`, else `opencode-go/kimi-k3.1-pro#high`, else `fable`, subagent):
