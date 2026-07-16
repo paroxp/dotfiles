@@ -178,6 +178,16 @@ agent-usage --self-test         # run the checks written in the script
 It prints numbers, never what a session said. It needs `python3` and
 `opencode`.
 
+A session's record is read as input from outside the script. One that
+`opencode` will not give, or that is not of the shape expected, is named on
+stderr with the reason and left out of the figures; the others are counted
+and the exit status is 1. If the list of sessions itself cannot be read
+there is one line on stderr and no report. `opencode` is given five minutes
+for each answer and no terminal to ask at.
+
+What the script does not limit is memory: each export is held whole while it
+is read, four at a time. The largest today is 25 MB.
+
 ## Line endings
 
 `.gitattributes` normalises every text file to LF in the repository and in the
