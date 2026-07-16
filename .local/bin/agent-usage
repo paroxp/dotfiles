@@ -140,13 +140,21 @@ def record_of(text):
     return (found.group(1)[:8], found.group(2)[:8], int(found.group(3))) if found else None
 
 
-def quantile(values, share):
-    """The value that this share of the values, sorted, lie at or below.
+def quantile(values, part, parts):
+    """The least of the values that this many in every so many of them lie
+    at or below, or 0 where there are none.
 
-    >>> quantile([4, 1, 3, 2], 0.5), quantile([1, 2, 3, 4, 5], 0.9), quantile([], 0.5)
-    (2, 4, 0)
+    >>> quantile([4, 1, 3, 2], 5, 10), quantile([1, 2, 3, 4, 5], 9, 10), quantile([], 5, 10)
+    (2, 5, 0)
+    >>> [quantile(range(1, 11), tenths, 10) for tenths in (0, 1, 5, 9, 10)]
+    [1, 1, 5, 9, 10]
+    >>> quantile(range(1, 101), 7, 100), quantile([3], 9, 10)
+    (7, 3)
     """
-    return sorted(values)[int(share * (len(values) - 1))] if values else 0
+    # In whole numbers: part / parts as a fraction is not exact (0.07 * 100
+    # is a little over 7), and rounding it up would then take the next value.
+    ordered = sorted(values)
+    return ordered[max(-(-len(ordered) * part // parts), 1) - 1] if ordered else 0
 
 
 def model_of(model):
@@ -342,7 +350,7 @@ def report(sessions, since, until):
         sizes = [step["read"] for step in own if step["read"]]
         print(f"  {name:<20}{held[name]:>9}{len(own):>8}{sum(step['edits'] for step in own):>7}"
               f"{sum(len(step['started']) for step in own):>9}{sum(step['wrote'] for step in own) / 1e6:>8.2f}"
-              f"{sum(sizes) / 1e6:>8.0f}{quantile(sizes, 0.5) / 1e3:>8.0f}{quantile(sizes, 0.9) / 1e3:>9.0f}")
+              f"{sum(sizes) / 1e6:>8.0f}{quantile(sizes, 5, 10) / 1e3:>8.0f}{quantile(sizes, 9, 10) / 1e3:>9.0f}")
 
     edits_by_role, edits_by_model, started = Counter(), Counter(), Counter()
     for step in steps:
@@ -376,7 +384,7 @@ def report(sessions, since, until):
         reached = [number for number in took if number]
         print(f"  {len(known)} changes: the first run blocked {blocked_first} ({100 * blocked_first / len(known):.0f}%); "
               f"{len(reached)} reached a verdict that did not block"
-              + (f", at the middle after {quantile(reached, 0.5)} runs and at most {max(reached)}" if reached else "")
+              + (f", at the middle after {quantile(reached, 5, 10)} runs and at most {max(reached)}" if reached else "")
               + f"; {len(known) - len(reached)} had not by their last run")
 
     reviewers = defaultdict(list)
