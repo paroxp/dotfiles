@@ -182,8 +182,10 @@ is whatever was recorded, and that of a started agent is whatever a model
 put in the call, so the report is not a place to take instructions from.
 Each name is shown as one word of at most 40 characters; any character but a
 letter, a digit or one of `._/#:@+-` is shown as `?`, a space among them. A
-line lists at most twelve names and a table has at most thirty rows, with a
-count of the rest. What `opencode` says when it fails is shown in the same
+line lists at most twelve names, and a table of roles, of models or of
+reviewers has at most thirty rows, with a count of the rest. The list of
+changes is not limited: it has a row for each change and a mark for each
+run of it. What `opencode` says when it fails is shown in the same
 characters with its spaces, cut to 200. It needs `python3` and `opencode`.
 
 `--days` and `--since` both say where the time asked about starts, so only
@@ -207,25 +209,38 @@ What the figures count:
   what it read or whether it reviewed the change.
 - What a call of `execute` did is not in the records: the script it ran may
   have edited files or started agents, and none of that is counted.
+- A change made to a file through the shell is not counted as an edit
+  either: only calls of the edit tools are.
 
-A `verify` run is one verdict given, counted in the time it was given and on
-the model that gave it; a session that was followed up holds several. A
-verdict is a line that begins `VERDICT:`, in what `verify` itself wrote, or
-a line that reads `NOTHING TO VERIFY` and no more, which is shown as `0` and
-counted as "nothing". A session of `verify`'s that gave none is one run,
-shown as `?`. Only runs that another session asked for are counted. Runs are
-one change when the same session asked for them and their reports name the
-same base. A run whose report names no base is in no change: the report says
-how many there are, and they are still counted by how they ended. `?` and
-"unknown" are a run that gave no verdict or gave one in words the script
+A `verify` run is one verdict given, counted on the model that gave it and
+in the time its step began, not the time the step ended: a verdict given
+after midnight in a step that began before it is the earlier day's. A
+session that was followed up holds several. A verdict is a line that begins
+`VERDICT:`, in what `verify` itself wrote, or a line that reads `NOTHING TO
+VERIFY` and no more, which is shown as `0` and counted as "nothing". A
+verdict line that `verify` quotes from another report, in a code fence or
+indented, is read as its own. A session of `verify`'s that gave none is one
+run, shown as `?`. Only runs that another session asked for are counted. `?`
+and "unknown" are a run that gave no verdict or gave one in words the script
 does not know.
+
+Runs are one change when the same session asked for them and their reports
+name the same base. A verdict whose own text names no base is given the base
+named last before it in the same session of `verify`'s. A run with no base
+named before it either is in no change: the report says how many there are,
+and they are still counted by how they ended. A base is kept by its first
+eight characters, so two commits that agree in them are one base; and two
+longer names are put together where both begin with a name of seven
+characters that came before them.
 
 A session's record is read as input from outside the script. One that
 `opencode` will not give, or that is not of the shape expected, is named on
 stderr with the reason and left out of the figures; the others are counted
-and the exit status is 1. If the list of sessions itself cannot be read
-there is one line on stderr and no report. `opencode` is given five minutes
-for each answer and no terminal to ask at.
+and the exit status is 1. An export that is an empty object, or that has no
+messages, is not among them: it is read as a session with no steps, with no
+word on stderr and the exit status 0. If the list of sessions itself cannot
+be read there is one line on stderr and no report. `opencode` is given five
+minutes for each answer and no terminal to ask at.
 
 What the script does not limit is memory: each export is held whole while it
 is read, four at a time. The largest today is 25 MB.
