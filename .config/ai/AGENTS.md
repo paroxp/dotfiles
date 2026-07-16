@@ -76,6 +76,8 @@ guide, linter config or commit history), follow those where they differ from thi
     scope reduction, and referee tampering.
   - **`security`** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`, subagent): deep read-only security,
     sandboxing, and untrusted-input vulnerability auditor.
+- Max effort is for `plan`, `security` and `review-security` alone. No other agent is set to `#max`, and no session
+  or subagent of another agent is started at it: one started at `max` stays there for every step it makes.
 - **Multi-Lab Review Ensemble (OpenCode only):** When running multi-dimension reviews in OpenCode, distribute dimensions
   across model families to eliminate monoculture blind spots. Projects commit reviewer prompts without models; the
   models are set in `~/.config/opencode/opencode.jsonc`, and in Claude Code reviewers run on the subagent model:
