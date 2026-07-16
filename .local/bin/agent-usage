@@ -814,10 +814,10 @@ def report(sessions, since, until, places=None):
         by_role[step["role"]].append(step)
     # A role's sessions are those it made a step in. The one a session was
     # made for may have given it over, and then made no step of these.
-    held = Counter(name for session in sessions for name in {step["role"] for step in session["steps"]})
+    worked = Counter(name for session in sessions for name in {step["role"] for step in session["steps"]})
     for name, own in rows(sorted(by_role.items(), key=lambda pair: -sum(step["read"] for step in pair[1])), "roles"):
         sizes = [step["read"] for step in own if step["read"]]
-        print(f"  {name:<20}{held[name]:>9}{len(own):>8}{sum(step['edits'] for step in own):>7}"
+        print(f"  {name:<20}{worked[name]:>9}{len(own):>8}{sum(step['edits'] for step in own):>7}"
               f"{sum(len(step['started']) for step in own):>9}{sum(len(step['followed']) for step in own):>10}"
               f"{sum(step['wrote'] for step in own) / 1e6:>8.2f}"
               f"{sum(sizes) / 1e6:>8.0f}{quantile(sizes, 5, 10) / 1e3:>8.0f}{quantile(sizes, 9, 10) / 1e3:>9.0f}")
@@ -862,8 +862,8 @@ def report(sessions, since, until, places=None):
     reviewers = {name: own for name, own in by_role.items() if name == "security" or name.startswith("review-")}
     print("\nSessions of reviewers: " + ("that a session of the name worked, not what it read. How many each had,\n"
                                          "and the day of its last step in this time" if reviewers else "none"))
-    for name, own in rows(sorted(reviewers.items(), key=lambda pair: -held[pair[0]]), "reviewers"):
-        print(f"  {name:<22}{held[name]:>3}, the last on {when(max(step['t'] for step in own))}")
+    for name, own in rows(sorted(reviewers.items(), key=lambda pair: -worked[pair[0]]), "reviewers"):
+        print(f"  {name:<22}{worked[name]:>3}, the last on {when(max(step['t'] for step in own))}")
 
 
 # For the checks: a program that answers the two questions this script asks
