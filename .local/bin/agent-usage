@@ -212,11 +212,18 @@ def outcome(verdict):
     ['clean', 'clean', 'clean']
     >>> outcome("NOTHING TO VERIFY"), outcome(None), outcome("UNDECIDED")
     ('nothing', 'unknown', 'unknown')
+
+    ISSUES was one model's word on 1 December 2026, each time over a
+    numbered list of findings that were then fixed. It blocks where it
+    leads, and not where a report says there were none:
+
+    >>> outcome("ISSUES"), outcome("NO ISSUES FOUND")
+    ('blocking', 'unknown')
     """
     said = (verdict or "").upper()
     if said.startswith("NOTHING TO VERIFY"):
         return "nothing"
-    if "BLOCKING" in said or "NOT CLEAN" in said or said.startswith(("FAIL", "FINDINGS")):
+    if "BLOCKING" in said or "NOT CLEAN" in said or said.startswith(("FAIL", "FINDINGS", "ISSUES")):
         return "blocking"
     if "NOTES" in said or "FINDING" in said:
         return "notes"
@@ -1138,7 +1145,7 @@ __test__ = {
     verdict in words that are not known is counted with the runs that gave
     none. The report says how many runs the list leaves out:
 
-    >>> sessions["ses_old"] = an_export("verify", a_step("verify", "VERDICT: ISSUES", at="2026-12-01 09:00", model="lab/old"),
+    >>> sessions["ses_old"] = an_export("verify", a_step("verify", "VERDICT: UNDECIDED", at="2026-12-01 09:00", model="lab/old"),
     ...                                 parent="ses_work")
     >>> verify("--until", "2026-12-02")
     Verify: 2 runs asked for by a working session. A run is one verdict given, or a session of
