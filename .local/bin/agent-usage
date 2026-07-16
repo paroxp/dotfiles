@@ -730,6 +730,14 @@ def day(text):
     return int(datetime.datetime.strptime(text, "%Y-%m-%d").timestamp() * 1000)
 
 
+def days(text):
+    """A number of days to look back over, which a time can be worked out
+    from."""
+    if not re.fullmatch("[0-9]{1,5}", text) or not 1 <= int(text) <= 36500:
+        raise argparse.ArgumentTypeError(f"{ascii(text)[:30]} is not a number of days from 1 to 36500")
+    return int(text)
+
+
 def when(milliseconds, form="%Y-%m-%d"):
     """A time in milliseconds as a date here."""
     return datetime.datetime.fromtimestamp(milliseconds / 1000).strftime(form)
@@ -1145,6 +1153,42 @@ __test__ = {
     >>> tried([], {"ses_1": an_export("build", a_step("build"))})[1].splitlines()[-1]
     'Sessions of reviewers: none'
     """,
+    "what is asked for": r"""
+    A time that makes no sense is refused with a line that says why, before
+    opencode is asked anything, and never by a traceback:
+
+    >>> def refused(*arguments):
+    ...     status, out, err = tried(list(arguments), {})
+    ...     return status, out, err.splitlines()[-1] if err else err
+    >>> refused("--days", "0")
+    (2, '', "agent-usage: error: argument --days: '0' is not a number of days from 1 to 36500")
+    >>> refused("--days", "-3")
+    (2, '', "agent-usage: error: argument --days: '-3' is not a number of days from 1 to 36500")
+    >>> refused("--days", "1000000000")
+    (2, '', "agent-usage: error: argument --days: '1000000000' is not a number of days from 1 to 36500")
+    >>> refused("--days", "a week\x1b[2J" + "k" * 100)
+    (2, '', "agent-usage: error: argument --days: 'a week\\x1b[2Jkkkkkkkkkkkkkkkk is not a number of days from 1 to 36500")
+    >>> refused("--days", "7", "--since", "2026-12-01")
+    (2, '', 'agent-usage: error: argument --since: not allowed with argument --days')
+    >>> refused("--since", "2026-12-05", "--until", "2026-12-01")
+    (2, '', 'agent-usage: error: no time lies from 2026-12-05 to before 2026-12-01: --until is to be a later day')
+    >>> refused("--since", "2026-12-05", "--until", "2026-12-05")
+    (2, '', 'agent-usage: error: no time lies from 2026-12-05 to before 2026-12-05: --until is to be a later day')
+    >>> refused("--days", "7", "--until", "2020-01-01")[2][-51:]
+    ' to before 2020-01-01: --until is to be a later day'
+
+    A day that is not one was refused before, and still is:
+
+    >>> refused("--since", "0001-01-01")
+    (2, '', "agent-usage: error: argument --since: invalid day value: '0001-01-01'")
+    >>> refused("--until", "2026-13-45\x1b[2J")
+    (2, '', "agent-usage: error: argument --until: invalid day value: '2026-13-45\\x1b[2J'")
+
+    What does make sense is still answered:
+
+    >>> [tried(list(arguments), {})[::2] for arguments in (("--days", "36500"), ("--since", "2026-12-01", "--until", "2026-12-02"))]
+    [(0, ''), (0, '')]
+    """,
     "records that cannot be read": r"""
     A record is input from outside. One that cannot be read is listed with
     its ID and why, the others are counted, and the exit status is 1. A
@@ -1216,17 +1260,20 @@ __test__ = {
 def main(arguments=None, ask=opencode):
     """Read what was asked for, gather the sessions, print the report and
     give the exit status."""
-    asked = argparse.ArgumentParser(description="How OpenCode's agents were used, in numbers.")
-    asked.add_argument("--days", type=int, help="only the last DAYS days")
-    asked.add_argument("--since", type=day, metavar="YYYY-MM-DD", help="only from this day on")
-    asked.add_argument("--until", type=day, metavar="YYYY-MM-DD", help="only before this day")
-    asked.add_argument("--self-test", action="store_true", help="run the checks written in this file, and stop")
-    asked = asked.parse_args(arguments)
+    options = argparse.ArgumentParser(prog="agent-usage", description="How OpenCode's agents were used, in numbers.")
+    start = options.add_mutually_exclusive_group()
+    start.add_argument("--days", type=days, help="only the last DAYS days")
+    start.add_argument("--since", type=day, metavar="YYYY-MM-DD", help="only from this day on")
+    options.add_argument("--until", type=day, metavar="YYYY-MM-DD", help="only before this day")
+    options.add_argument("--self-test", action="store_true", help="run the checks written in this file, and stop")
+    asked = options.parse_args(arguments)
     if asked.self_test:
         return self_test()
     since = asked.since
     if asked.days is not None:
         since = int((datetime.datetime.now() - datetime.timedelta(days=asked.days)).timestamp() * 1000)
+    if since is not None and asked.until is not None and since >= asked.until:
+        options.error(f"no time lies from {when(since)} to before {when(asked.until)}: --until is to be a later day")
     try:
         sessions = listed(ask)
     except Failed as error:

@@ -171,7 +171,7 @@ change took, and which reviewers had a session:
 ```sh
 agent-usage                     # everything OpenCode has recorded
 agent-usage --days 7            # the last seven days
-agent-usage --since 2026-12-05 --until 2026-12-12
+agent-usage --since 2026-12-05 --until 2026-12-12   # the 5th to the 11th
 agent-usage --self-test         # run the checks written in the script
 ```
 
@@ -185,6 +185,9 @@ letter, a digit or one of `._/#:@+-` is shown as `?`, a space among them. A
 line lists at most twelve names and a table has at most thirty rows, with a
 count of the rest. What `opencode` says when it fails is shown in the same
 characters with its spaces, cut to 200. It needs `python3` and `opencode`.
+
+`--days` and `--since` both say where the time asked about starts, so only
+one may be given; `--until` is the first day left out, and must be later.
 
 What the figures count:
 
