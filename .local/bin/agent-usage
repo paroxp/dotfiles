@@ -683,7 +683,9 @@ def listed(ask=opencode, most=PAGES):
     """
     sessions, seen, cursor = [], set(), None
     for _ in range(most):
-        path = f"/api/session?limit={PAGE}" + (f"&cursor={quote(cursor, safe='')}" if cursor else "")
+        # A cursor is text of the service's choosing, and one that is not
+        # UTF-8 is passed on as it came and not refused here by an error.
+        path = f"/api/session?limit={PAGE}" + (f"&cursor={quote(cursor, safe='', errors='surrogatepass')}" if cursor else "")
         try:
             page = json.loads(ask(("api", "get", path)))
         except (ValueError, RecursionError):
@@ -1041,6 +1043,15 @@ __test__ = {
     ...     status = main([], functools.partial(opencode, command=("/nowhere/opencode",)))
     >>> status, out.getvalue(), err.getvalue()
     (1, '', 'agent-usage: the sessions could not be listed: opencode is not on PATH\n')
+
+    A cursor is whatever the list gave for its next page. One that cannot
+    be written as UTF-8, half of a pair of surrogates, is asked for as it
+    came, and what opencode makes of it ends the same way:
+
+    >>> full = [{"id": f"ses_{number}"} for number in range(PAGE)]
+    >>> status, out, err = tried([], {}, {"": {"json": {"data": full, "cursor": {"next": "\ud800"}}}})
+    >>> status, out, err.count("\n"), err[:71], err[-35:]
+    (1, '', 1, 'agent-usage: the sessions could not be listed: opencode said: stand-in:', 'session?limit?200?cursor??ED?A0?80\n')
     """,
     "names at length": r"""
     The names of the agents a step started are whatever a model put in a
