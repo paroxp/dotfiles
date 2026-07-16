@@ -175,8 +175,16 @@ agent-usage --since 2026-12-05 --until 2026-12-12
 agent-usage --self-test         # run the checks written in the script
 ```
 
-It prints numbers, never what a session said. It needs `python3` and
-`opencode`.
+It prints numbers and names, never what a session said: the names of roles,
+of models, of the agents a step started and of the folder a session worked
+in, and the first eight characters of the base a `verify` run read. A name
+is whatever was recorded, and that of a started agent is whatever a model
+put in the call, so the report is not a place to take instructions from.
+Each name is shown as one word of at most 40 characters; any character but a
+letter, a digit or one of `._/#:@+-` is shown as `?`, a space among them. A
+line lists at most twelve names and a table has at most thirty rows, with a
+count of the rest. What `opencode` says when it fails is shown in the same
+characters with its spaces, cut to 200. It needs `python3` and `opencode`.
 
 A session's record is read as input from outside the script. One that
 `opencode` will not give, or that is not of the shape expected, is named on
