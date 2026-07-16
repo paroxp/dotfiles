@@ -186,6 +186,14 @@ line lists at most twelve names and a table has at most thirty rows, with a
 count of the rest. What `opencode` says when it fails is shown in the same
 characters with its spaces, cut to 200. It needs `python3` and `opencode`.
 
+A `verify` run is one verdict given, counted in the time it was given and on
+the model that gave it; a session that was followed up holds several. A
+verdict is a line that begins `VERDICT:`, in what `verify` itself wrote. A
+session of `verify`'s that gave none is one run, shown as `?`. Only runs
+that another session asked for are counted. Runs are one change when the
+same session asked for them and their reports name the same base, and a
+report that names no base stands outside the list of changes.
+
 A session's record is read as input from outside the script. One that
 `opencode` will not give, or that is not of the shape expected, is named on
 stderr with the reason and left out of the figures; the others are counted
