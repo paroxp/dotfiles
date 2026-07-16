@@ -172,7 +172,7 @@ change took, and which reviewers ran:
 agent-usage                     # everything OpenCode has recorded
 agent-usage --days 7            # the last seven days
 agent-usage --since 2026-12-05 --until 2026-12-12
-agent-usage --self-test         # check the parts that only compute
+agent-usage --self-test         # run the checks written in the script
 ```
 
 It prints numbers, never what a session said. It needs `python3` and
