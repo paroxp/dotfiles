@@ -39,6 +39,9 @@ guide, linter config or commit history), follow those where they differ from thi
 - Aim for 100% test coverage of new and changed code where feasible. Cover edge cases and error paths, not only the
   happy path. When something can't reasonably be tested, say what and why rather than leaving it silently uncovered.
 - Write the failing test first when fixing a bug.
+- When a fix replaces how something is done rather than correcting it in place, find what the old way also did
+  before choosing the new one: brief the fault and what must not change, run the same cases through the old and the
+  new code, and attach the difference. Every line of it is either the fault put right or named in the commit body.
 - Before calling work done, run the project's tests, linter, formatter and type checker, and fix what they report.
   Don't silence warnings or lower thresholds to get a pass.
 - Never dodge an uncovered error branch by swallowing errors (`let _ =`, `.ok()`, `.unwrap_or_default()`) or smuggling
@@ -115,10 +118,14 @@ guide, linter config or commit history), follow those where they differ from thi
     is a `REFEREE` one, a change to a referee file, which the user decides on and which is not "fixed". Never
     tell `verify` what not to raise or that a finding is settled: answer a finding you dispute in the report to the
     user, who decides.
-  - A second `BLOCKING` verdict on the same change ends the fixing: there is no third round. Give `plan` both
-    reports (their session IDs; in Claude Code, the reports verbatim) and ask what the fixes keep missing, then tell
-    the user what was found, what was tried and what `plan` says, and leave that change as it is until the user
-    answers. Other work goes on.
+  - Strikes count per commit. A commit takes a strike when a run blocks on it again after it was fixed for an
+    earlier `BLOCKING` finding: the finding survived its fix, or the fix brought one of its own. A strike ends the
+    fixing of that commit, and so does the third `verify` run over a batch of commits if it still blocks: there is
+    no further round. Give `plan` the reports (their session IDs; in Claude Code, the reports verbatim) and ask what
+    the fixes keep missing, then tell the user what was found, what was tried and what `plan` says, and leave those
+    commits as they are until the user answers. Commits with nothing open go on.
+  - After a `BLOCKING` run, look for each finding's kind of fault in the batch's other commits before fixing, and
+    read the engineer's "could not test" and "differs from the brief" as leads before `verify` runs.
   - If a subagent on an `openai/*` or `opencode-go/*` model fails to give a verdict of its own, whatever the cause (a
     rate limit or quota, a missing or expired key, an outage or a timeout), run the same subagent again on the next
     model in its chain: for one on `openai/gpt-6.2-sol#high` (`verify`, `review-tests`),
