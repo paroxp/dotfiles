@@ -59,13 +59,14 @@ guide, linter config or commit history), follow those where they differ from thi
 - Use OpenCode's native agent names (`build`, `plan`, `general`, `explore`) plus two dedicated read-only verification
   subagents (`verify`, `security`), and prefer rolling family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned
   point-release numbers so upgrades apply automatically:
-  - **`build`** (`claude-agent/fable#medium` / `fable`, default primary agent): daily coding driver and workflow router.
-    Implements direct tasks test-first, spawns `general` for parallel work, consults `plan` for complex architecture,
-    and runs `verify` before reporting work done.
-  - **`plan`** (`claude-agent/fable#max` / `fable`, primary `Shift+Tab` mode & subagent): max-effort planner and
-    architect for system design, concurrency/race diagnosis, multi-crate planning, and review synthesis.
-  - **`general`** (`claude-agent/opus#medium` / `opus`, subagent): parallel hands-on worker for isolated TDD loops and
-    multi-unit refactors.
+  - **`build`**, the orchestrator (`claude-agent/opus#medium` / `opus`, default primary agent): takes the request,
+    routes the work and answers for it. Hands implementation to `general`, consults `plan` for complex architecture,
+    runs the gates and `verify`, and reports. Edits a file itself only where the change is trivial: a typo, a line or
+    two, a document's wording.
+  - **`plan`**, the architect (`claude-agent/fable#max` / `fable`, primary `Shift+Tab` mode & subagent): max-effort
+    planner for system design, concurrency/race diagnosis, multi-crate planning, and review synthesis.
+  - **`general`**, the engineer (`claude-agent/fable#medium` / `fable`, subagent): writes the code and its tests,
+    test-first, a unit of work at a time, and reports what it changed, ran and left undone.
   - **`explore`** (`claude-agent/haiku#low` / `haiku`, subagent): ultra-fast read-only codebase scout to locate files,
     symbols, and call sites without polluting the main context window.
   - **`verify`** (`openai/gpt-6.2-sol#high`, else `opencode-go/kimi-k3.1-pro#high`, else `fable`, subagent):
