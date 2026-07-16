@@ -38,13 +38,29 @@ RECORD = re.compile(r"base=([0-9A-Za-z]+)\S*\s+head=([0-9A-Za-z]+)\S*\s+files=(\
 MARKS = {"notes": "N", "clean": "C", "nothing": "0", "unknown": "?"}
 
 
+def shown(text):
+    r"""Text from a session's records, safe to print: whatever a terminal
+    would act on and not show is put as "?". A session records names a
+    model chose, as that of an agent it tried to start, and one of those
+    must not reach the terminal as an escape sequence.
+
+    >>> shown("claude-agent/fable#medium"), shown("my project"), shown(None), shown("")
+    ('claude-agent/fable#medium', 'my project', '?', '?')
+    >>> shown("evil\x1b[2Jname\n\tend\x07")
+    'evil?[2Jname??end?'
+    """
+    return "".join(letter if letter.isprintable() else "?" for letter in str(text)) if text else "?"
+
+
 def role(agent):
-    """The role an agent's name stands for today.
+    r"""The role an agent's name stands for today.
 
     >>> role("executor"), role("skeptic"), role("build"), role(None)
     ('general', 'verify', 'build', '?')
+    >>> role("review\x1b[31m-docs")
+    'review?[31m-docs'
     """
-    return ALIASES.get(agent, agent) if agent else "?"
+    return shown(ALIASES.get(agent, agent))
 
 
 def verdict_of(text):
@@ -134,17 +150,19 @@ def quantile(values, share):
 
 
 def model_of(model):
-    """A model as it is written in the configuration.
+    r"""A model as it is written in the configuration.
 
     >>> model_of({"providerID": "openai", "id": "gpt-6.2-sol", "variant": "high"})
     'openai/gpt-6.2-sol#high'
     >>> model_of({"providerID": "ollama", "id": "qwen3.8:27b"}), model_of(None)
     ('ollama/qwen3.8:27b', '?')
+    >>> model_of({"providerID": "p", "id": "m\x1b]0;title\x07", "variant": "v\n"})
+    'p/m?]0;title?#v?'
     """
     if not model:
         return "?"
     name = f"{model.get('providerID', '?')}/{model.get('id', '?')}"
-    return f"{name}#{model['variant']}" if model.get("variant") else name
+    return shown(f"{name}#{model['variant']}" if model.get("variant") else name)
 
 
 def digest(export):
@@ -173,6 +191,15 @@ def digest(export):
     (7, 'verify', 'openai/gpt-6.2-sol#high', 15, 5, 1, ['plan'])
     >>> digest({"info": {"id": "ses_2", "agent": "build", "time": {"created": 1}}, "messages": []})["steps"]
     []
+
+    Names are made safe to print as they are read, the name of an agent a
+    step tried to start among them:
+
+    >>> odd = digest({"info": {"id": "ses_3", "agent": "build", "location": {"directory": "/tmp/a\x1b[1mb"}},
+    ...               "messages": [{"type": "assistant", "content": [
+    ...                   {"type": "tool", "name": "subagent", "state": {"input": {"agent": "x\x1b[2J"}}}]}]})
+    >>> odd["where"], odd["steps"][0]["started"]
+    ('a?[1mb', ['x?[2J'])
     """
     info = export.get("info") or {}
     steps, texts = [], []
@@ -199,7 +226,7 @@ def digest(export):
         "role": role(info.get("agent")),
         "parent": info.get("parentID"),
         "created": (info.get("time") or {}).get("created") or 0,
-        "where": ((info.get("location") or {}).get("directory") or "?").rstrip("/").rsplit("/", 1)[-1] or "/",
+        "where": shown(((info.get("location") or {}).get("directory") or "?").rstrip("/").rsplit("/", 1)[-1] or "/"),
         "steps": steps,
         "verdict": verdict_of(texts[-1]) if texts else None,
         "record": records[0] if records else None,
@@ -271,7 +298,7 @@ def exported(session):
     try:
         return digest(json.loads(opencode("session", "export", session)))
     except (RuntimeError, ValueError) as error:
-        return {"id": session, "failed": str(error)}
+        return {"id": shown(session), "failed": shown(str(error))}
 
 
 def day(text):
