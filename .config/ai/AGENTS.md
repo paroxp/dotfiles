@@ -58,9 +58,10 @@ guide, linter config or commit history), follow those where they differ from thi
 ## Multi-Agent & Vendor-Neutral Conventions
 
 - Keep project skills and agent prompts vendor-neutral in `.agents/skills/` and `.agents/prompts/` (or `.agents/agents/`),
-  with `AGENTS.md` as the canonical entry point. By default Claude Code reads it itself unless a `CLAUDE.md` or a
-  `CLAUDE.local.md` lies in the project or in a directory above it; only then does a project need a `CLAUDE.md`, and
-  one that is kept contains only `@AGENTS.md`.
+  with `AGENTS.md` as the canonical entry point. By default Claude Code reads it itself unless a `CLAUDE.md`, a
+  `.claude/CLAUDE.md` or a `CLAUDE.local.md` lies in the project or in a directory above it (the user's own
+  `~/.claude/CLAUDE.md` does not count); only then does a project need a `CLAUDE.md`, and one that is kept contains
+  only `@AGENTS.md`.
 - Use OpenCode's native agent names (`build`, `plan`, `general`, `explore`) plus two dedicated read-only verification
   subagents (`verify`, `security`), and prefer rolling family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned
   point-release numbers so upgrades apply automatically:
