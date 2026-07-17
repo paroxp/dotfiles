@@ -17,51 +17,53 @@
     "deny": [
       "Edit(**/target/gates/**)",
       "Bash(git commit *--no-verify*)",
-      "Bash(git push *--no-verify*)"
+      "Bash(git push *--no-verify*)",
+      "Bash(git commit -n)",
+      "Bash(git commit -n *)",
+      "Bash(git commit * -n)",
+      "Bash(git commit * -n *)",
+      "Bash(git commit *--no-gpg-sign*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)"
     ]
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true,
-    "claude-security@anthropic-plugin-directory": true,
-    "mattpocock-skills@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
-    "code-simplifier@anthropic-plugin-directory": true,
-    "skill-creator@anthropic-plugin-directory": true,
-    "claude-md-management@anthropic-plugin-directory": true,
-    "rust-analyzer-lsp@claude-plugins-official": true
-  },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-.}\"; x=$(git -C \"$d\" rev-parse --git-path info/exclude 2>/dev/null); case \"$x\" in /*) ;; ?*) x=\"$d/$x\" ;; esac; for k in skills agents; do [ ! -d \"$d/.agents/$k\" ] || [ -e \"$d/.claude/$k\" ] || { mkdir -p \"$d/.claude\" && ln -s \"../.agents/$k\" \"$d/.claude/$k\" && { [ -z \"$x\" ] || grep -qx \"/.claude/$k\" \"$x\" 2>/dev/null || echo \"/.claude/$k\" >> \"$x\"; }; }; done 2>/dev/null || true",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.rs) rustfmt --quiet -- \"$f\" ;; esac 2>/dev/null || true",
-            "timeout": 30
-          }
-        ]
-      }
-    ]
+    "superpowers@claude-plugins-official": false,
+    "mattpocock-skills@claude-plugins-official": false,
+    "code-review@claude-plugins-official": false,
+    "code-simplifier@anthropic-plugin-directory": false,
+    "skill-creator@anthropic-plugin-directory": false,
+    "claude-md-management@anthropic-plugin-directory": false,
+    "rust-analyzer-lsp@claude-plugins-official": false,
+    "claude-security@anthropic-plugin-directory": true
   },
   "model": "opus",
   "effortLevel": "medium",
   "advisorModel": "fable",
-  "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "opus"
-  },
   "theme": "auto",
   "switchModelsOnFlag": true,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh",
+        "~/.gnupg",
+        "~/.aws",
+        "~/.config/gcloud"
+      ],
+      "denyWrite": [
+        "~/.config/ai",
+        "~/.config/opencode",
+        "~/.claude",
+        "~/.codex",
+        "~/.gemini",
+        "~/.dotfiles"
+      ]
+    }
+  }
 }
