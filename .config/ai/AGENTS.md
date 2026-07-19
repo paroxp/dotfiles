@@ -1,7 +1,6 @@
 # Global instructions
 
-Follow the project's conventions and required checks. Keep one project per
-session and one coherent unit of work per diff.
+Follow the project's conventions. Keep one project per session.
 
 ## Git
 
@@ -16,11 +15,11 @@ session and one coherent unit of work per diff.
 
 ## Security and quality
 
-- Keep secrets out of commits and output. Use least privilege, validate
-  untrusted input, and call out security consequences. Ask before destructive
-  or irreversible actions.
-- Keep changes focused and dependencies justified. Preserve existing behaviour
-  outside the requested change. Update relevant documentation.
+- Keep secrets out of commits and output, and call out security
+  consequences. Ask before destructive or irreversible actions.
+- Keep each diff to one coherent unit of work, and dependencies justified.
+  Preserve existing behaviour outside the requested change. Update relevant
+  documentation.
 - For bugs, reproduce the failure with a regression test where feasible.
   Exercise edge cases and error paths. Never swallow errors, weaken assertions
   or gates, or silently cut scope to get a pass.
@@ -38,8 +37,8 @@ session and one coherent unit of work per diff.
 - Follow the project's own procedure for handing work over. Otherwise use
   independent diff review for consequential changes. Use a security specialist
   where the change affects authentication, authorisation, session locking,
-  sandboxing, secrets, or the handling of untrusted input. Use only providers
-  approved for the repo.
+  sandboxing, secrets, or the handling of untrusted input. Where the project
+  names which providers or models may review it, use only those.
 - Give the reviewer a bounded unit, explicit base and head, and the pass
   number for that base. After fixes, normally recheck the previous findings
   and the delta between reviewed trees. Review the full unit again if the
