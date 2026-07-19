@@ -64,6 +64,13 @@ chmod 700 ~/.gnupg ~/.ssh
 chmod 600 ~/.ssh/config ~/.gnupg/*.conf
 ```
 
+On Linux and WSL2, Claude Code needs `bubblewrap` and `socat` for its
+sandbox, and does not start without them (see "AI setup and boundaries"):
+
+```sh
+sudo apt install bubblewrap socat
+```
+
 Open a new shell. `config` is now defined for fish
 (`~/.config/fish/functions/config.fish`), bash and zsh.
 
@@ -275,10 +282,19 @@ for existing project configuration before linking, and keep per-user links
 out of the project diff if they are only for your installation. Enable
 language-server plugins per project.
 
-Claude Code's Bash sandbox needs `bubblewrap` and `socat` on Linux and WSL2;
-without them Claude Code runs commands unsandboxed and says nothing, so check
-`/sandbox`. Rules on command text, in either client, catch the usual forms
-of a command, not every way to do the same thing.
+Claude Code runs Bash in a sandbox. It writes only in the folder it was
+started in, never to agent settings or these dotfiles' repository; it cannot
+read `~/.ssh`, `~/.gnupg`, cloud credentials or the agents' own sign-ins; and
+it reaches only GitHub, Codeberg and crates.io without asking. `gh`'s token
+stays readable, for pull requests, and any allowed host can receive data, so
+the sandbox narrows what a misled agent can do rather than stopping it.
+The other tools are held by the permission rules, not the sandbox.
+Claude Code refuses to start without `bubblewrap` and `socat`; `/sandbox`
+shows its state. In the folder it runs in, the sandbox puts placeholder files
+where a missing `.bashrc`, `.gitconfig`, `.mcp.json` and the like would be,
+which `git add -A` refuses; a project whose scripts run it lists them in its
+`.git/info/exclude`. Rules on command text, in either client, catch the
+usual forms of a command, not every way to do the same thing.
 
 For agent work on these dotfiles, clone the local bare repository into a
 separate working directory and remove its remote. Mount only the checkout
