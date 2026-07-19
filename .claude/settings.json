@@ -16,6 +16,7 @@
       "Bash(git commit * -n)",
       "Bash(git commit * -n *)",
       "Bash(git commit *--no-gpg-sign*)",
+      "Bash(git tag *--no-sign*)",
       "Read(~/.ssh/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.aws/**)",
@@ -54,7 +55,7 @@
       "Edit(**/.opencode/**)",
       "Edit(**/opencode.json*)",
       "Edit(**/.claude/settings*.json)",
-      "Edit(~/.config/git/config.local)",
+      "Edit(~/.config/git/**)",
       "Edit(~/.config/shell/local.sh)",
       "Edit(~/.config/fish/local.fish)",
       "Edit(~/.config/tmux/local.conf)"

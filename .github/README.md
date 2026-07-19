@@ -83,7 +83,8 @@ Move any settings you still need from `~/.config/fish/local.fish` to
 `~/.config/shell/local.sh` using Bash and zsh syntax. The old local file
 and Fish history remain ignored.
 
-Next: set up the YubiKey for GPG and SSH by following [YUBIKEY.md](YUBIKEY.md).
+Next: make or fetch the SSH key on the YubiKey, which logs in and signs, by
+following [YUBIKEY.md](YUBIKEY.md).
 
 ## macOS
 
@@ -285,7 +286,8 @@ read-tool access to `~/.ssh`, `~/.gnupg`, cloud credentials, Cargo,
 Git, GitHub CLI and GitLab CLI credentials and agent sign-ins, deny edits under `~/.ssh` and `~/.gnupg`,
 and ask before edits to client settings, Codex profiles, shared instructions,
 skills and Claude reviewer prompts, including copies in isolated dotfiles
-checkouts. Claude Code also enforces the private-path and write boundaries in
+checkouts, and to git's settings and list of signing keys. Claude Code also
+enforces the private-path and write boundaries in
 its OS sandbox for Bash; OpenCode has no OS sandbox, so its read/edit rules
 guard only its file tools, not `shell`. OpenCode also denies its agents its
 own database and service files, which hold its tokens and API password.
@@ -442,7 +444,8 @@ GitHub CLI sign-in. Credentials from the environment or an accessible
 keyring may still work. Any allowed host can receive data, including
 GitHub, Codeberg and crates.io. The Read tool has matching
 denials for the sandbox's private paths. Edit rules deny changes under
-`~/.ssh` and `~/.gnupg` and ask before editing the other per-machine files.
+`~/.ssh` and `~/.gnupg` and ask before editing the other per-machine files
+or anything in `~/.config/git`.
 Claude Code refuses to start without `bubblewrap` and `socat`; `/sandbox`
 shows its state. In the folder it runs in, the sandbox puts placeholder files
 where a missing `.bashrc`, `.gitconfig`, `.mcp.json` and the like would be,

@@ -4,6 +4,77 @@ How these dotfiles use a YubiKey for GPG and SSH, what has to be done once per
 machine, and how to debug it. Meant to work on Linux (any desktop or none) and
 macOS.
 
+## The SSH key: login and signing
+
+One key on the YubiKey's FIDO2 part logs in over SSH and signs git tags and
+commits. It is made on the YubiKey and cannot be copied off it, and every
+login and every signature asks for the FIDO2 PIN and a touch; nothing
+caches either.
+
+### Once per YubiKey
+
+Set a FIDO2 PIN if the key has none (`ykman fido access change-pin`), then
+make the key on it. The key's credential stays on the YubiKey (`resident`),
+so any machine can fetch it later:
+
+```sh
+ssh-keygen -t ed25519-sk -O resident -O verify-required \
+  -C "yubikey-1" -f ~/.ssh/id_ed25519_sk
+```
+
+Then register the public key,
+`~/.ssh/id_ed25519_sk.pub`, everywhere it is used, which is also the list
+to go through when a key is lost or replaced:
+
+| Where | As |
+|---|---|
+| GitHub, Settings, SSH and GPG keys | Once as an authentication key, once as a signing key |
+| Codeberg, Settings, SSH / GPG keys | An SSH key, verified as Codeberg asks |
+| Servers I log in to | A line in `~/.ssh/authorized_keys`, starting `verify-required ` so the server demands the PIN too |
+| `~/.config/git/allowed_signers`, tracked | `git@paroxp.dev namespaces="git" <the .pub line>` |
+
+Do this while the old way of logging in still works.
+
+### On each machine
+
+The files in `~/.ssh` only point at the key on the YubiKey; without the
+YubiKey they are useless, so fetching them again is harmless:
+
+```sh
+cd ~/.ssh && ssh-keygen -K   # PIN and touch; writes id_ed25519_sk_rk(.pub)
+mv id_ed25519_sk_rk id_ed25519_sk && mv id_ed25519_sk_rk.pub id_ed25519_sk.pub
+```
+
+ssh tries `~/.ssh/id_ed25519_sk` by itself, and git signs with it
+(`user.signingKey`). A machine without it can still commit, but a tag fails
+until it has the key or sets `tag.gpgSign false` in its
+`~/.config/git/config.local`.
+
+### A backup YubiKey, and losing or retiring one
+
+A key cannot be copied, so a backup is a second YubiKey with a key of its
+own, made and registered the same way (`yubikey-2`), its line added to
+`allowed_signers`. Either then works everywhere. To use the other one on a
+machine, fetch its files there as above.
+
+When a key is worn out or replaced, remove its public key from each place
+in the table, except `allowed_signers`: there, add `valid-before="YYYYMMDD"`
+after `namespaces="git",` so what it signed before that day stays valid. A
+lost key is treated as stolen unless it is known destroyed: delete its line
+instead, as whoever has it could sign with an earlier date. A `Good`
+signature from git means a key in this file made it, nothing more; GitHub
+and Codeberg check against the keys on the account instead. To confirm when it first
+happens: whether GitHub and Codeberg keep older signatures verified after
+the key is removed from the account.
+
+### Checking
+
+```sh
+ssh -T git@github.com                     # PIN, touch, then a greeting
+git tag -m test test && git tag -v test   # signs, then: Good "git" signature
+git tag -d test
+```
+
 ## 1. How the pieces fit
 
 ```
