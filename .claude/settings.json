@@ -90,6 +90,9 @@
   },
   "effortLevel": "medium",
   "autoCompactWindow": 400000,
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+  },
   "advisorModel": "fable",
   "theme": "auto",
   "switchModelsOnFlag": true,
