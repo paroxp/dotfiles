@@ -24,7 +24,8 @@
       "Edit(~/.config/opencode/**)",
       "Edit(~/.config/ai/**)",
       "Edit(**/.opencode/**)",
-      "Edit(**/opencode.json*)"
+      "Edit(**/opencode.json*)",
+      "Edit(**/.claude/settings*.json)"
     ],
     "defaultMode": "auto"
   },
