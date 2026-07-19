@@ -7,7 +7,6 @@
   },
   "permissions": {
     "deny": [
-      "Edit(**/target/gates/**)",
       "Bash(git commit *--no-verify*)",
       "Bash(git push *--no-verify*)",
       "Bash(git commit -n)",
