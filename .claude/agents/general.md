@@ -1,6 +1,6 @@
 ---
 name: general
-description: The engineer. Implements one unit of work (a roadmap task, a bug, the findings of one review) test-first and reports back. Use for independent implementation work that benefits from delegation.
+description: The engineer. Implements one unit of work (a task, a bug, the findings of one review) test-first and reports back. Use for independent implementation work that benefits from delegation.
 model: opus
 effort: high
 ---
