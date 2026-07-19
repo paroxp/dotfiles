@@ -16,7 +16,9 @@
       "Read(~/.ssh/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.aws/**)",
-      "Read(~/.config/gcloud/**)"
+      "Read(~/.config/gcloud/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.gnupg/**)"
     ],
     "ask": [
       "Bash(git *push*)",
@@ -25,7 +27,11 @@
       "Edit(~/.config/ai/**)",
       "Edit(**/.opencode/**)",
       "Edit(**/opencode.json*)",
-      "Edit(**/.claude/settings*.json)"
+      "Edit(**/.claude/settings*.json)",
+      "Edit(~/.config/git/config.local)",
+      "Edit(~/.config/shell/local.sh)",
+      "Edit(~/.config/fish/local.fish)",
+      "Edit(~/.config/tmux/local.conf)"
     ],
     "defaultMode": "auto"
   },

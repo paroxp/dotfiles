@@ -287,8 +287,9 @@ started in, never to agent settings or these dotfiles' repository; it cannot
 read `~/.ssh`, `~/.gnupg`, cloud credentials or the agents' own sign-ins; and
 it reaches only GitHub, Codeberg and crates.io without asking. `gh`'s token
 stays readable, for pull requests, and any allowed host can receive data, so
-the sandbox narrows what a misled agent can do rather than stopping it.
-The other tools are held by the permission rules, not the sandbox.
+the sandbox narrows what a misled agent can do rather than stopping it. The
+other tools are held by the permission rules instead: they may not edit
+`~/.ssh` or `~/.gnupg`, and ask before editing the other per-machine files.
 Claude Code refuses to start without `bubblewrap` and `socat`; `/sandbox`
 shows its state. In the folder it runs in, the sandbox puts placeholder files
 where a missing `.bashrc`, `.gitconfig`, `.mcp.json` and the like would be,
