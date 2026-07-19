@@ -14,14 +14,10 @@
   "permissions": [
     {"action": "shell", "resource": "agy *", "effect": "ask"},
     {"action": "external_directory", "resource": "*", "effect": "ask"},
-    {"action": "shell", "resource": "git -C *push*", "effect": "ask"},
-    {"action": "shell", "resource": "git --git-dir*push*", "effect": "ask"},
-    {"action": "shell", "resource": "git -c *push*", "effect": "ask"},
-    {
-      "action": "shell",
-      "resource": "git push*",
-      "effect": "ask"
-    },
+    // Any push, in any form git takes (-C, --git-dir, an alias such as
+    // pushf), and through the dotfiles' config alias.
+    {"action": "shell", "resource": "git *push*", "effect": "ask"},
+    {"action": "shell", "resource": "config *push*", "effect": "ask"},
     // Ask before an agent changes what agents may do: their permissions,
     // hooks and global instructions. Gate and lint files are not asked
     // for: verify lists every change to them at handover, and hooks and
