@@ -26,6 +26,9 @@ session and one coherent unit of work per diff.
   or gates, or silently cut scope to get a pass.
 - Run the project's required checks and report failures and omissions. Treat
   a record of checks that passed as evidence only for the tree it names.
+- Read long output from a file, failures first, and large files in parts.
+- When the same check fails the same way twice, stop and report the
+  command, the error and what was tried.
 
 ## Working and reviewing
 
