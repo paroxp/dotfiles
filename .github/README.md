@@ -256,15 +256,19 @@ is read, four at a time. The largest today is 25 MB.
 
 ## AI setup and boundaries
 
-Claude Code, OpenCode and Antigravity load the shared
-`~/.config/ai/AGENTS.md` through tracked symlinks. For Codex, create the link
-in the active Codex home if you do not already have a global instruction file:
+Claude Code, OpenCode, Codex and Antigravity load the shared
+`~/.config/ai/AGENTS.md` through tracked symlinks. If `CODEX_HOME` points
+somewhere else, link it there too.
 
-```sh
-codex_dir=${CODEX_HOME:-"$HOME/.codex"}
-mkdir -p "$codex_dir"
-ln -s "$HOME/.config/ai/AGENTS.md" "$codex_dir/AGENTS.md"
-```
+Claude Code and OpenCode carry the same rules: ask before any push
+(`git *push*`, `config *push*`), refuse skipping hooks or signing, and ask
+before agent settings change. Codex and Antigravity get only the shared
+instructions, plus whatever their own sandbox does: Codex's has no network
+by default. They keep their settings, and the folders they trust, in files
+they rewrite themselves (`~/.codex/config.toml`,
+`~/.gemini/antigravity-cli/settings.json`), so those are not tracked. Trust
+project folders there, never the home folder: in a trusted folder the client
+works without asking.
 
 Keep auth, session history and machine-specific settings out of the
 repository. Use explicit paths with `config add`.
