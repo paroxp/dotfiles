@@ -278,6 +278,15 @@ which gates and specialist reviewers it needs. OpenCode uses the same
 configured per client. Projects provide specialist prompts and call the
 reviewers they need.
 
+Nothing here names a project. A project's own rules and reviewer agents
+live beside it, untracked: OpenCode also reads an `opencode.json` in any
+folder above the Git root, so one in the folder that holds a project's
+checkouts (`~/code/<project>/opencode.json`) reaches every worktree there,
+and its agents and `permissions` are added to these. Claude Code reads
+project settings only from the checkout, so a rule every worktree needs,
+such as the deny on edits to gate records (`target/gates`), stays in the
+global settings, worded so that it names no project.
+
 In OpenCode, `build` is the worker and `plan` is the architect. Select
 Fable in the model picker when you want it to implement in the primary
 session. For a Gemini 4 Neon review through your Antigravity sign-in, run
