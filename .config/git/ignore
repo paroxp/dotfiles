@@ -76,6 +76,19 @@ $RECYCLE.BIN/
 # asdf
 .tool-versions
 
-# Claude Code: personal per-project overrides
-.claude/settings.local.json
-CLAUDE.local.md
+# AI agents: what is personal or made as they run, never shared. Files a
+# project shares on purpose (AGENTS.md, CLAUDE.md, .claude/settings.json,
+# .agents/) are not ignored, or new ones there would be left out unseen.
+**/.claude/settings.local.json
+**/CLAUDE.local.md
+**/.claude/.cc-writes/
+**/.claude/worktrees/
+**/.claude/checkpoints/
+**/.claude/mailbox/
+**/.claude/routines/.state/
+**/.claude/scheduled_tasks.json
+**/.claude/scheduled_tasks.lock
+**/.claude/agent-registry.json
+**/.claude/agent-memory-local
+**/.claude/first-run
+**/.claude/assistant-daemon-state.json
