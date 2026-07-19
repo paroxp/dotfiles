@@ -269,14 +269,16 @@ ln -s "$HOME/.config/ai/AGENTS.md" "$codex_dir/AGENTS.md"
 Keep auth, session history and machine-specific settings out of the
 repository. Use explicit paths with `config add`.
 
-The primary agent handles routine changes directly. Start a fresh session
-when switching projects. An independent review covers one coherent unit.
-Give it the base and head, then the prior findings and the changed tree for
-any recheck. Report required reviews that could not run. The project decides
-which gates and specialist reviewers it needs. OpenCode uses the same
-`verify.md` and `security.md` prompts as Claude Code. Model selection is
-configured per client. Projects provide specialist prompts and call the
-reviewers they need.
+The primary agent handles routine changes directly. Start a fresh session when
+switching projects. An independent review covers one coherent unit. Give it
+the base and head and which pass it is, then the prior findings and the
+changed tree for any recheck. From the third pass on the same base, `verify`
+reviews nothing and hands the open blockers back to me, unless I or the
+project allow another pass; `/verify` in OpenCode is a pass I asked for.
+Report required reviews that could not run. The project decides which gates
+and specialist reviewers it needs. OpenCode uses the same `verify.md` and
+`security.md` prompts as Claude Code. Model selection is configured per
+client. Projects provide specialist prompts and call the reviewers they need.
 
 Nothing here names a project. A project's own rules and reviewer agents
 live beside it, untracked: OpenCode also reads an `opencode.json` in any

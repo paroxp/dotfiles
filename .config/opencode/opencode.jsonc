@@ -174,7 +174,7 @@
       "description": "Run the adversarial verifier yourself over the current changes",
       "agent": "verify",
       "subagent": true,
-      "template": "Review the unit starting at $ARGUMENTS (or @{upstream} if omitted) through HEAD, including working-tree changes. If the base is missing or covers unrelated work, report that instead of expanding scope."
+      "template": "Review the unit starting at $ARGUMENTS (or @{upstream} if omitted) through HEAD, including working-tree changes. If the base is missing or covers unrelated work, report that instead of expanding scope. The user asked for this run, so the pass limit does not apply to it."
     },
     "review-neon": {
       "description": "Review a bounded Git diff with Gemini 4 Neon in Antigravity",

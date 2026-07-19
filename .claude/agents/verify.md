@@ -11,6 +11,14 @@ Use the supplied base and head and identify any staged, unstaged, or relevant
 untracked changes separately. For a home-directory dotfiles worktree, inspect
 tracked paths only. Report missing scope or evidence instead of guessing.
 
+The caller says which pass this is for the unit, counted by its base: the
+first review is pass 1, each recheck after fixes one more. From pass 3 on,
+review nothing unless the caller says that the user, or the project's own
+procedure, allows another pass: list the blockers still open from the
+earlier findings, end with `PASS LIMIT: for the user to decide`, and give no
+verdict. If the caller does not say which pass, say so and treat it as
+pass 1.
+
 Look for regressions, swallowed errors, weakened or tautological tests,
 weakened gates, and requirements dropped from the change. Check any gate
 record against the tree it names. State which checks you saw pass and report
@@ -27,7 +35,7 @@ test harnesses, and agent instructions or permissions as REFEREE so the user
 can decide on them. In the dotfiles, protect AI config and any gate files.
 Other application configuration is reviewed on its effects.
 
-Start with `base=<sha> head=<sha> files=<n>`. Include path and line for each
+Start with `base=<sha> head=<sha> files=<n> pass=<n>`. Include path and line for each
 finding. Finish with `VERDICT: CLEAN`, `VERDICT: NOTES ONLY`, or
 `VERDICT: BLOCKING (n)`, followed by `; REFEREE (n files changed, for the user)`
 when applicable. For an empty diff without open findings, say
