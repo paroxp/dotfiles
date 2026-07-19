@@ -50,4 +50,6 @@ session and one coherent unit of work per diff.
   not run. A missing verdict is an incomplete review; a report that reaches
   the pass limit is not a verdict but blockers for me to decide.
 - Use an isolated checkout for dotfiles changes. Keep the live home tree,
-  unrelated credentials, and push access outside the agent environment.
+  unrelated credentials, and push access outside the agent environment. A
+  session's scratch folder can be cleared before it ends: give me each
+  commit made there to fetch as soon as it exists, not only at the end.
