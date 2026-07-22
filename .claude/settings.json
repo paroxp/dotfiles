@@ -1,5 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+  },
   "attribution": {
     "commit": "",
     "pr": "",
@@ -51,6 +54,19 @@
     "failIfUnavailable": true,
     "autoAllowBashIfSandboxed": false,
     "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "codeberg.org",
+        "crates.io",
+        "index.crates.io",
+        "static.crates.io"
+      ]
+    },
     "filesystem": {
       "denyWrite": [
         "~/.config/ai",
@@ -73,28 +89,17 @@
         "~/.git-credentials",
         "~/.netrc"
       ]
-    },
-    "network": {
-      "allowedDomains": [
-        "github.com",
-        "api.github.com",
-        "codeload.github.com",
-        "objects.githubusercontent.com",
-        "raw.githubusercontent.com",
-        "codeberg.org",
-        "crates.io",
-        "index.crates.io",
-        "static.crates.io"
-      ]
     }
   },
   "effortLevel": "medium",
   "autoCompactWindow": 400000,
-  "env": {
-    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
-  },
   "advisorModel": "fable",
   "theme": "auto",
   "switchModelsOnFlag": true,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  }
 }
