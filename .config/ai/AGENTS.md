@@ -48,6 +48,11 @@ Follow the project's conventions. Keep one project per session.
 - Report the reviewed tree, open findings, and any required review that could
   not run. A missing verdict is an incomplete review; a report that reaches
   the pass limit hands the open decisions back to me without a verdict.
+- For verification or handover reports covering multiple checks, use a compact
+  Markdown table with `Check` and `Result` columns. Name the exact tree and
+  scope covered, give counts where helpful, and distinguish Passed, Failed,
+  Skipped, and Unverified. Summarise blockers and next steps briefly outside
+  the table. Keep simple replies in prose.
 - Block delivery only for a supported issue that must be fixed in this unit
   or a project requirement that prevents handover. For each finding, cite
   `path:line` on the reviewed head, the expected behaviour or requirement,
