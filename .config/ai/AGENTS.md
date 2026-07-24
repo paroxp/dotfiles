@@ -48,6 +48,26 @@ Follow the project's conventions. Keep one project per session.
 - Report the reviewed tree, open findings, and any required review that could
   not run. A missing verdict is an incomplete review; a report that reaches
   the pass limit is not a verdict but blockers for me to decide.
+- Block delivery only for a supported issue that must be fixed in this unit
+  or a project requirement that prevents handover. For each finding, cite
+  `path:line` on the reviewed head, the expected behaviour or requirement,
+  the reachable conditions, and the concrete consequence. Support it with an
+  observed failure, a failing regression test, or a code trace. Say whether
+  the change introduces, worsens, or exposes the issue and why it needs
+  action now.
+- Track evidenced issues that can wait separately. An issue already present
+  at the base normally goes there unless the change increases exposure or the
+  project's release risk warrants stopping. Group findings by root cause.
+  Escalate credible risks of serious harm with missing evidence to me as
+  unresolved concerns. Give the missing fact and the smallest check that
+  would establish it. Omit unsupported speculation.
+- For security findings, identify the trust boundary, actor, required access
+  or configuration, failed safeguard, and impact. Use a code trace or a
+  defensive check of the expected protection as evidence. A working exploit
+  is unnecessary.
+- Reopen a resolved finding only when new evidence or a material change
+  affects the decision. Hand over once required checks and reviews are
+  complete, required decisions are made, and no blockers remain.
 - Use an isolated checkout for dotfiles changes. Keep the live home tree,
   unrelated credentials, and push access outside the agent environment. A
   session's scratch folder can be cleared before it ends: give me each

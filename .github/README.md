@@ -258,7 +258,10 @@ changed tree for any recheck. From the third pass on the same base, `verify`
 reviews nothing and hands the open blockers back to me, unless I or the
 project allow another pass; `/verify` in OpenCode is a pass I asked for.
 Report required reviews that could not run. The project decides which gates
-and specialist reviewers it needs. OpenCode uses the same `verify.md` and
+and specialist reviewers it needs. Findings cite the reviewed code, show
+evidence and impact, and explain why any blocker must be fixed before
+handover. Track separately fixable issues away from the delivery diff.
+OpenCode uses the same `verify.md` and
 `security.md` prompts as Claude Code. Model selection is configured per
 client. Projects provide specialist prompts and call the reviewers they need.
 

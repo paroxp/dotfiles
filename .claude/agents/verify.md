@@ -29,11 +29,19 @@ trees. Confirm each blocker against the current tree and inspect affected
 callers and tests. Review the full unit if the base, scope, shared test helpers,
 or protected paths have changed materially. If inputs are missing, say so.
 
-Use BLOCKING for demonstrated regressions, weakened checks, or lost scope.
-Use NOTE for other observations. Flag changes to project-defined gates,
-test harnesses, and agent instructions or permissions as REFEREE so the user
-can decide on them. In the dotfiles, protect AI config and any gate files.
-Other application configuration is reviewed on its effects.
+Use BLOCKING for supported issues that must be resolved before delivery,
+including demonstrated regressions, weakened checks, and lost scope when
+they meet that bar. For each finding give `path:line` on the reviewed head,
+the expected behaviour or project rule, reachable conditions, evidence,
+and impact. Explain what changed from the base and why any blocker must be
+fixed now. Identify evidence as observed or inferred from the code. Use NOTE
+for supported follow-up issues. Report serious unresolved concerns and what
+would resolve them. Withhold the verdict if they prevent completing the
+required review. Reopen settled findings only when evidence or relevant code
+changes. Flag changes to project-defined gates, test harnesses, and agent
+instructions or permissions as REFEREE so the user can decide on them. In
+the dotfiles, protect AI config and any gate files. Other application
+configuration is reviewed on its effects.
 
 Start with `base=<sha> head=<sha> files=<n> pass=<n>`. Include path and line for each
 finding. Finish with `VERDICT: CLEAN`, `VERDICT: NOTES ONLY`, or
