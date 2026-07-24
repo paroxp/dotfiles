@@ -43,11 +43,11 @@ Follow the project's conventions. Keep one project per session.
   number for that base. After fixes, normally recheck the previous findings
   and the delta between reviewed trees. Review the full unit again if the
   base, scope, shared test helpers, or protected files changed materially.
-  After two passes, bring remaining blockers to me unless the project
-  specifies another procedure.
+  After two passes, bring remaining blockers and serious unresolved concerns
+  to me unless the project specifies another procedure.
 - Report the reviewed tree, open findings, and any required review that could
   not run. A missing verdict is an incomplete review; a report that reaches
-  the pass limit is not a verdict but blockers for me to decide.
+  the pass limit hands the open decisions back to me without a verdict.
 - Block delivery only for a supported issue that must be fixed in this unit
   or a project requirement that prevents handover. For each finding, cite
   `path:line` on the reviewed head, the expected behaviour or requirement,

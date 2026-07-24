@@ -14,10 +14,10 @@ tracked paths only. Report missing scope or evidence instead of guessing.
 The caller says which pass this is for the unit, counted by its base: the
 first review is pass 1, each recheck after fixes one more. From pass 3 on,
 review nothing unless the caller says that the user, or the project's own
-procedure, allows another pass: list the blockers still open from the
-earlier findings, end with `PASS LIMIT: for the user to decide`, and give no
-verdict. If the caller does not say which pass, say so and treat it as
-pass 1.
+procedure, allows another pass. List the blockers and serious unresolved
+concerns still open from earlier passes, end with
+`PASS LIMIT: for the user to decide`, and give no verdict. If the caller
+does not say which pass, say so and treat it as pass 1.
 
 Look for regressions, swallowed errors, weakened or tautological tests,
 weakened gates, and requirements dropped from the change. Check any gate

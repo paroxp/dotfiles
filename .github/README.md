@@ -255,8 +255,9 @@ The primary agent handles routine changes directly. Start a fresh session when
 switching projects. An independent review covers one coherent unit. Give it
 the base and head and which pass it is, then the prior findings and the
 changed tree for any recheck. From the third pass on the same base, `verify`
-reviews nothing and hands the open blockers back to me, unless I or the
-project allow another pass; `/verify` in OpenCode is a pass I asked for.
+hands open blockers and serious unresolved concerns back to me without
+reviewing the diff, unless I or the project allow another pass.
+`/verify` in OpenCode is a pass I asked for.
 Report required reviews that could not run. The project decides which gates
 and specialist reviewers it needs. Findings cite the reviewed code, show
 evidence and impact, and explain why any blocker must be fixed before
