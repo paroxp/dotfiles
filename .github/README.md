@@ -208,7 +208,8 @@ in the environment.
 `~/.local/bin/agent-usage` reads OpenCode's own records and reports, per role
 and model, the edits made, the agents started, the tokens read and written
 and the size of a step's prompt, and how each `verify` run ended and how many
-runs each change took. The report explains its own columns.
+runs each change took. It counts pass-limit handovers separately because
+the reviewer did no further review. The report explains its own columns.
 
 ```sh
 agent-usage                     # everything OpenCode has recorded

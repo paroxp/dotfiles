@@ -9,7 +9,7 @@ r"""How OpenCode's agents were used, in numbers.
 For the time asked about it says who made the file edits and on which
 model, what each role spent and how long its prompts were, how each verify
 run ended and how many runs each change took, and which reviewers had a
-session.
+session. Pass-limit handovers are counted separately from reviews.
 
 An edit is a call of edit or write that completed, or a file that a
 completed patch changed. An agent is started by a completed call that began
@@ -89,6 +89,7 @@ BASE = re.compile(r"base=([0-9A-Za-z]+)")
 HEAD = re.compile(r"head=([0-9A-Za-z]+)")
 FILES = re.compile(r"files=([0-9]{1,9})(?![0-9])")
 MARKUP = "*`#_. \t"
+PASS_LIMIT = "PASS LIMIT: for the user to decide"
 MARKS = {"notes": "N", "clean": "C", "nothing": "0", "unknown": "?"}
 
 
@@ -452,8 +453,8 @@ def digest(export):
     ...      a_step("verify", "base=eeeeeee5 head=f files=3\nVERDICT: NOTES ONLY", model="six/m"))
     [(0, 'one', 'BLOCKING (2)', 'aaaaaaa1'), (0, 'two', 'CLEAN', 'aaaaaaa1'), (0, 'six', 'NOTES ONLY', 'eeeeeee5')]
 
-    A session in which verify worked and gave no verdict is one run with
-    none, as of its last step. Where it did not work there is no run:
+    A session in which verify worked and gave neither a verdict nor a
+    pass-limit handover is one unknown run, as of its last step:
 
     >>> runs(a_step("verify", "base=aaaaaaa1 head=b files=2", model="one/m"), a_step("verify", "it stopped here", model="two/m"))
     [(0, 'two', None, 'aaaaaaa1')]
@@ -517,12 +518,23 @@ def digest(export):
         })
         # Only verify's own words are searched: another role quotes verdicts
         # and bases too, and they are not its to give.
-        for text in said if steps[-1]["role"] == "verify" else []:
+        step = steps[-1]
+        if step["role"] != "verify":
+            continue
+        # The final line is the handover marker. Earlier findings may
+        # quote past verdicts, but the reviewer did not run another pass.
+        last = next((text.rstrip() for text in reversed(said) if text.strip()), "")
+        if last.rpartition("\n")[2].strip(MARKUP) == PASS_LIMIT:
+            step["handover"] = True
+            continue
+        for text in said:
             record, verdict = record_of(text) or record, verdict_of(text)
             if verdict:
-                runs.append({"t": steps[-1]["t"], "model": steps[-1]["model"], "verdict": verdict, "record": record})
-    silent = [step for step in steps if step["role"] == "verify"][-1:] if not runs else []
-    runs += [{"t": step["t"], "model": step["model"], "verdict": None, "record": record} for step in silent]
+                runs.append({"t": step["t"], "model": step["model"], "verdict": verdict, "record": record})
+    if not runs and not any(step.get("handover") for step in steps):
+        last_verify = next((step for step in reversed(steps) if step["role"] == "verify"), None)
+        if last_verify:
+            runs.append({"t": last_verify["t"], "model": last_verify["model"], "verdict": None, "record": record})
     return {
         "id": info.get("id"),
         "role": role(info.get("agent")),
@@ -875,6 +887,10 @@ def report(sessions, since, until, places=None):
     runs = [dict(run, parent=session["parent"]) for session in sessions if session["parent"] for run in session["runs"]]
     print(f"\nVerify: {len(runs)} runs asked for by a working session. A run is one verdict given, or a session of\n"
           "verify's that gave none")
+    handovers = sum(1 for session in sessions if session["parent"]
+                    for step in session["steps"] if step.get("handover"))
+    if handovers:
+        print(f"  Pass-limit handovers excluded from runs: {handovers}")
     by_model = defaultdict(Counter)
     for run in runs:
         by_model[run["model"]][outcome(run["verdict"])] += 1
@@ -1099,6 +1115,35 @@ __test__ = {
     ['and 6 more roles', 'and 5 more models', 'and 5 more reviewers']
     >>> [sum(1 for line in lines if line.startswith(start)) for start in ("  review-", "  lab/model-")]
     [59, 30]
+    """,
+    "pass limit": r"""
+    Returning a change to the user at the pass limit is a handover, with
+    no review or verdict. Count it separately whether verify was followed
+    up or asked in a fresh session. Count only the time requested and the
+    reviews asked for by a working session.
+
+    >>> first = a_step("verify", "base=abc1234 head=abc1235 files=1 pass=1\nVERDICT: BLOCKING (1)")
+    >>> second = a_step("verify", "base=abc1234 head=abc1236 files=1 pass=2\nVERDICT: BLOCKING (2)")
+    >>> limit = "PASS LIMIT: for the user to decide"
+    >>> handover = a_step("verify", "base=abc1234 head=abc1237 files=0 pass=3", "**" + limit + "**\n", at="2026-12-03 12:00")
+    >>> def summary(groups, *args):
+    ...     data = {f"ses_{n}": an_export("verify", *group, parent="ses_work") for n, group in enumerate(groups)}
+    ...     data["ses_hand"] = an_export("verify", handover)
+    ...     data["ses_copy"] = an_export("build", a_step("build", limit), parent="ses_work")
+    ...     status, out, err = tried(list(args), data)
+    ...     return status, err, [line.strip() for line in out.splitlines() if "Pass-limit" in line or " runs: " in line]
+    >>> together = [(first, second, handover)]
+    >>> apart = [(first, second), (handover,)]
+    >>> summary(together) == summary(apart)
+    True
+    >>> summary(apart)
+    (0, '', ['Pass-limit handovers excluded from runs: 1', 'claude-agent/opus#medium                     2 runs: blocking 2'])
+    >>> summary(together, "--since", "2026-12-02")
+    (0, '', ['Pass-limit handovers excluded from runs: 1'])
+    >>> summary(apart, "--until", "2026-12-02")
+    (0, '', ['claude-agent/opus#medium                     2 runs: blocking 2'])
+    >>> summary([(a_step("verify", "> " + limit),), (a_step("verify", limit + "\nVERDICT: CLEAN"),)])
+    (0, '', ['claude-agent/opus#medium                     2 runs: clean 1, unknown 1'])
     """,
     "verify runs in the time asked about": r"""
     A change that blocked on the first and passed on a follow-up into the
