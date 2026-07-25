@@ -116,7 +116,7 @@ the dotfiles; graphical apps keep using the launchd ssh-agent.
 `~/.gnupg/pinentry-auto.local` lets one machine choose its GUI pinentry
 without changing the tracked script: to prefer one that is not first in the
 list, or to use a desktop's own pinentry while that desktop is running. It
-is not tracked, and listed in `~/.dotfiles/info/exclude`.
+is kept out of the dotfiles repository by `~/.gitignore`.
 
 `pinentry-auto` sources it with `.` only when the request wants a GUI, after
 the rules above, before the `gui=` list. What it may do:

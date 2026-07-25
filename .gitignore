@@ -1,0 +1,46 @@
+# Only this repository has $HOME as its work tree. Keep these rules rooted
+# here and leave the ignore file for all projects in .config/git/ignore.
+/.dotfiles/
+/.dotfiles-backup/
+/.config/git/config.local
+/.config/shell/local.sh
+/.config/fish/local.fish
+/.config/tmux/local.conf
+
+# Keys, per-machine hosts, PIN hooks and sign-ins
+/.ssh/*
+!/.ssh/config
+/.gnupg/*
+!/.gnupg/gpg.conf
+!/.gnupg/gpg-agent.conf
+!/.gnupg/scdaemon.conf
+/.aws/
+/.config/gcloud/
+/.config/gh/hosts.yml
+/.config/glab-cli/config.yml
+/.cargo/credentials
+/.cargo/credentials.toml
+/.git-credentials
+/.netrc
+
+# Agent state includes credentials, project trust, databases and transcripts.
+/.claude.json*
+/.claude/*
+!/.claude/CLAUDE.md
+!/.claude/settings.json
+!/.claude/agents/
+/.codex/*
+!/.codex/AGENTS.md
+!/.codex/local.config.toml
+/.gemini/*
+!/.gemini/AGENTS.md
+/.local/share/opencode/
+/.local/state/opencode/
+/.local/state/claude/
+/.cache/claude/
+
+# Shell history
+/.bash_history*
+/.zsh_history*
+/.config/zsh/.histfile*
+/.local/share/fish/*_history

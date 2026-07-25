@@ -42,13 +42,9 @@ config checkout
 Then finish the set-up:
 
 ```sh
-# 4. Only show files I have chosen to track in `config status`, and refuse
-#    to add the per-machine files (see "Per-machine settings")
+# 4. Show only tracked files in `config status`. The checked-out .gitignore
+#    separately keeps machine settings, credentials and histories out of Git.
 config config --local status.showUntrackedFiles no
-printf '%s\n' /.config/git/config.local /.config/shell/local.sh \
-  /.config/fish/local.fish /.config/tmux/local.conf /.ssh/config.local \
-  /.gnupg/pinentry-auto.local \
-  >> ~/.dotfiles/info/exclude
 
 # 5. A bare clone has no remote-tracking branch; add it
 config config --local remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
@@ -148,14 +144,15 @@ Rules of thumb:
 
 Each of these is read if it exists, after (or for ssh, before) the shared
 configuration, so its values win; the pinentry file is run before the list
-of pinentries, so its choice wins. They are not tracked, and listed in
-`~/.dotfiles/info/exclude` so `config add` refuses them. On a machine set up
-before a file was added to this table, add it there by hand, as for the
-pinentry file:
+of pinentries, so its choice wins. The tracked [home .gitignore](../.gitignore)
+keeps these files, keys, shell histories and private agent state out of
+ordinary adds. Its rules apply to the dotfiles work tree. The rules in
+`~/.config/git/ignore` apply to every repository.
 
-```sh
-echo /.gnupg/pinentry-auto.local >> ~/.dotfiles/info/exclude
-```
+On existing machines, preserve any personal `~/.gitignore` before checkout.
+Keep machine-only exclusions in `~/.dotfiles/info/exclude`. Older entries
+there can stay. Ignore rules cannot protect files already tracked. Check
+`config diff --cached --name-only` before committing.
 
 | Tool | Local file | What to ask on a new machine |
 |---|---|---|
@@ -187,8 +184,8 @@ anywhere else, and its permission rules hold the edit tools. Say:
 > answer as the text of its file and write it once I agree; leave a file
 > out if I have nothing for it, and where one exists, ask only whether to
 > change it. Give me the text for files under `~/.ssh` and `~/.gnupg`, and
-> any line missing from `~/.dotfiles/info/exclude`, for me to add. Change
-> no tracked file and run nothing with `sudo`. Walk me through YUBIKEY.md.
+> leave those for me to add. Change no tracked file and run nothing with
+> `sudo`. Walk me through YUBIKEY.md.
 > Leave authentication to me outside this session. Never request PINs or
 > raw card logs.
 
@@ -371,7 +368,7 @@ are the exception and keep CRLF.
 | Area | Files |
 |---|---|
 | Shells | `.config/fish/`, `.bashrc`, `.zshenv`, `.config/zsh/.zshrc`, `.config/zsh/.zprofile`, `.config/shell/common.sh` (shared by bash and zsh), `.inputrc`, `.config/starship.toml` |
-| Git | `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
+| Git | `.gitignore`, `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
 | AI | `.config/ai/AGENTS.md`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
