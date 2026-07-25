@@ -227,7 +227,14 @@ command or `execute` did is not counted. It needs `python3` and `opencode`.
 
 Claude Code, OpenCode, Codex and Antigravity load the shared
 `~/.config/ai/AGENTS.md` through tracked symlinks. If `CODEX_HOME` points
-somewhere else, link it there too.
+somewhere else, link **both** files there. Codex looks up named profiles
+under `$CODEX_HOME` too. For an existing custom directory, after checking
+for files of your own, run these commands in sh, bash or zsh.
+
+```sh
+ln -s "$HOME/.config/ai/AGENTS.md" "${CODEX_HOME:?}/AGENTS.md"
+ln -s "$HOME/.codex/local.config.toml" "${CODEX_HOME:?}/local.config.toml"
+```
 
 Claude Code compacts a conversation at 400,000 tokens rather than near the
 end of its 1M window, since everything held is paid for again on every
@@ -238,7 +245,9 @@ grow into a tree of agents each reading the same files again.
 
 Claude Code and OpenCode carry the same rules: ask before any push
 (`git *push*`, `config *push*`), refuse skipping hooks or signing, and ask
-before agent settings change. Codex and Antigravity get only the shared
+before edits to client settings, Codex profiles, shared instructions and
+Claude reviewer prompts, including copies in isolated dotfiles checkouts.
+Codex and Antigravity get only the shared
 instructions, plus whatever their own sandbox does: Codex's has no network
 by default. They keep their settings, and the folders they trust, in files
 they rewrite themselves (`~/.codex/config.toml`,
@@ -338,9 +347,9 @@ started in, never to agent settings or these dotfiles' repository; it cannot
 read `~/.ssh`, `~/.gnupg`, cloud credentials or the agents' own sign-ins; and
 it reaches only GitHub, Codeberg and crates.io without asking. `gh`'s token
 stays readable, for pull requests, and any allowed host can receive data, so
-the sandbox narrows what a misled agent can do rather than stopping it. The
-other tools are held by the permission rules instead: they may not edit
-`~/.ssh` or `~/.gnupg`, and ask before editing the other per-machine files.
+the sandbox narrows what a misled agent can do. The Read tool has matching
+denials for the sandbox's private paths. Edit rules deny changes under
+`~/.ssh` and `~/.gnupg` and ask before editing the other per-machine files.
 Claude Code refuses to start without `bubblewrap` and `socat`; `/sandbox`
 shows its state. In the folder it runs in, the sandbox puts placeholder files
 where a missing `.bashrc`, `.gitconfig`, `.mcp.json` and the like would be,

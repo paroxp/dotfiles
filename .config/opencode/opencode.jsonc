@@ -23,62 +23,30 @@
     // for: verify lists every change to them at handover, and hooks and
     // CI enforce them. Each path rule has a relative form for the
     // checkout and an absolute form for worktrees outside it.
-    {
-      "action": "edit",
-      "resource": "~/.config/opencode/*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.config/ai/*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.claude/*",
-      "effect": "ask"
-    },
+    {"action": "edit", "resource": "~/.config/opencode/*", "effect": "ask"},
+    {"action": "edit", "resource": "~/.config/ai/*", "effect": "ask"},
+    {"action": "edit", "resource": "~/.codex/*.toml", "effect": "ask"},
+    {"action": "edit", "resource": "~/.gemini/antigravity-cli/settings.json", "effect": "ask"},
+    {"action": "edit", "resource": "~/.claude/*", "effect": "ask"},
     // Claude Code writes its own memory and plans here without asking.
-    {
-      "action": "edit",
-      "resource": "~/.claude/projects/*/memory/*",
-      "effect": "allow"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.claude/plans/*",
-      "effect": "allow"
-    },
-    {
-      "action": "edit",
-      "resource": "opencode.json*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "*/opencode.json*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".opencode/*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "*/.opencode/*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".claude/settings*.json",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "*/.claude/settings*.json",
-      "effect": "ask"
-    }
+    {"action": "edit", "resource": "~/.claude/projects/*/memory/*", "effect": "allow"},
+    {"action": "edit", "resource": "~/.claude/plans/*", "effect": "allow"},
+    {"action": "edit", "resource": "opencode.json*", "effect": "ask"},
+    {"action": "edit", "resource": "*/opencode.json*", "effect": "ask"},
+    {"action": "edit", "resource": ".opencode/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.opencode/*", "effect": "ask"},
+    {"action": "edit", "resource": ".config/opencode/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.config/opencode/*", "effect": "ask"},
+    {"action": "edit", "resource": ".config/ai/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.config/ai/*", "effect": "ask"},
+    {"action": "edit", "resource": ".codex/*.toml", "effect": "ask"},
+    {"action": "edit", "resource": "*/.codex/*.toml", "effect": "ask"},
+    {"action": "edit", "resource": ".gemini/antigravity-cli/settings.json", "effect": "ask"},
+    {"action": "edit", "resource": "*/.gemini/antigravity-cli/settings.json", "effect": "ask"},
+    {"action": "edit", "resource": ".claude/settings*.json", "effect": "ask"},
+    {"action": "edit", "resource": "*/.claude/settings*.json", "effect": "ask"},
+    {"action": "edit", "resource": ".claude/agents/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.claude/agents/*", "effect": "ask"}
   ],
   "policies": [
     {"action": "tool.use", "resource": "shell:git commit -n", "effect": "deny"},
