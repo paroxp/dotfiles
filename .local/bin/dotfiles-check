@@ -53,9 +53,12 @@ def check_agents():
 
     # Both the shell and the Read tool must protect each credential store.
     denied = set(claude["sandbox"]["filesystem"]["denyRead"])
-    reads = {rule[5:-1].removesuffix("/**") for rule in claude["permissions"]["deny"] if rule.startswith("Read(")}
-    require(denied == reads and {"~/.cargo/credentials", "~/.cargo/credentials.toml"} <= denied,
-            "Claude sandbox and Read denials must agree and cover both Cargo files")
+    directories = {"~/.ssh", "~/.gnupg", "~/.aws", "~/.config/gcloud"}
+    required = directories | {"~/.cargo/credentials", "~/.cargo/credentials.toml"}
+    require(required <= denied, "missing sandbox protection for a private directory or Cargo credentials")
+    reads = {rule for rule in claude["permissions"]["deny"] if rule.startswith("Read(")}
+    expected = {f"Read({path}/**)" if path in directories else f"Read({path})" for path in denied}
+    require(reads == expected, f"Claude Read rules differ from sandbox protections for {sorted(expected ^ reads)}")
     edits = {r["resource"]: r["effect"] for r in opencode["permissions"] if r["action"] == "edit"}
     for pattern in (".codex/*.toml", ".config/ai/*", ".config/opencode/*", ".claude/agents/*"):
         glob = pattern + "*" if pattern.endswith("/*") else pattern
