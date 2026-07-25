@@ -140,6 +140,16 @@ Rules of thumb:
 - Machine-specific differences go in the untracked local files below, not in
   tracked files or branches.
 
+## Checking a checkout
+
+From the root of a trusted, isolated checkout run `.local/bin/dotfiles-check`.
+It needs Python 3.11 or newer, Git, sh, bash, zsh, fish, Neovim and
+ShellCheck. It runs offline with a temporary home, mock pinentry programs
+and synthetic OpenCode records. It checks shell syntax and path order,
+private file exclusions, AI rules and prompt links, editor configuration,
+the shared palette and `agent-usage --self-test`. It checks the tracked
+rules statically. Live client enforcement and hardware need separate checks.
+
 ## Per-machine settings
 
 Each of these is read if it exists, after (or for ssh, before) the shared

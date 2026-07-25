@@ -159,6 +159,8 @@ answers (`GETINFO flavor` names it: `qt`, `gtk2`, `curses`, ...):
 ```sh
 install -m 600 my-pinentry.sh ~/.gnupg/pinentry-auto.local
 sh -n ~/.gnupg/pinentry-auto.local
+# With ShellCheck installed, lint the actual machine's hook too
+shellcheck -s sh ~/.gnupg/pinentry-auto.local
 printf 'GETINFO flavor\nBYE\n' | PINENTRY_USER_DATA=gui ~/.local/bin/pinentry-auto
 ```
 

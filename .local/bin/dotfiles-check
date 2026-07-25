@@ -1,0 +1,171 @@
+#!/usr/bin/env -S python3 -I
+"""Run offline from the root of a trusted, isolated dotfiles checkout."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+ROOT = Path.cwd()
+
+
+def require(ok, message):
+    if not ok:
+        sys.exit(f"dotfiles-check: {message}")
+
+
+def run(*args, stderr=None, **extra):
+    """No terminal, live credentials, user settings or inherited Git options."""
+    env = dict(HOME=str(home), PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1")
+    env.update(extra)
+    return subprocess.run(args, cwd=home, env=env, text=True, check=True,
+                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr, timeout=120).stdout
+
+
+def check_agents():
+    shared = ROOT / ".config/ai/AGENTS.md"
+    for name in (".claude/CLAUDE.md", ".codex/AGENTS.md", ".gemini/AGENTS.md", ".config/opencode/AGENTS.md"):
+        link = ROOT / name
+        require(link.is_symlink() and not link.readlink().is_absolute() and link.samefile(shared),
+                f"{name} must link to the shared instructions")
+
+    claude = json.loads((ROOT / ".claude/settings.json").read_text())
+    folder = ROOT / ".config/opencode"
+    json.loads((folder / "cli.json").read_text())
+    # This file uses whole-line comments.
+    lines = (folder / "opencode.jsonc").read_text().splitlines()
+    opencode = json.loads("\n".join(line for line in lines if not line.lstrip().startswith("//")))
+    guide = "~/.config/ai/REVIEW.md"
+    require((ROOT / guide[2:]).is_file() and guide in shared.read_text(), "missing review guide")
+    for role in ("verify", "security"):
+        prompt = ROOT / f".claude/agents/{role}.md"
+        source = opencode["agents"][role]["system"]
+        require(source.startswith("{file:") and source.endswith("}") and (folder / source[6:-1]).samefile(prompt),
+                f"OpenCode must use the shared {role} prompt")
+        require(guide in prompt.read_text(), f"{role} must use the review guide")
+
+    # Both the shell and the Read tool must protect each credential store.
+    denied = set(claude["sandbox"]["filesystem"]["denyRead"])
+    reads = {rule[5:-1].removesuffix("/**") for rule in claude["permissions"]["deny"] if rule.startswith("Read(")}
+    require(denied == reads and {"~/.cargo/credentials", "~/.cargo/credentials.toml"} <= denied,
+            "Claude sandbox and Read denials must agree and cover both Cargo files")
+    edits = {r["resource"]: r["effect"] for r in opencode["permissions"] if r["action"] == "edit"}
+    for pattern in (".codex/*.toml", ".config/ai/*", ".config/opencode/*", ".claude/agents/*"):
+        glob = pattern + "*" if pattern.endswith("/*") else pattern
+        for prefix in ("~/", "**/"):
+            require(f"Edit({prefix}{glob})" in claude["permissions"]["ask"], f"Claude edit rule for {prefix}{glob}")
+        for prefix in ("~/", "", "*/"):
+            path = prefix + pattern
+            if path == "~/.claude/agents/*":
+                path = "~/.claude/*"
+            require(edits.get(path) == "ask", f"OpenCode edit rule for {path}")
+
+    profile = tomllib.loads((ROOT / ".codex/local.config.toml").read_text())
+    require(profile["approval_policy"] == "never" and profile["sandbox_mode"] == "workspace-write"
+            and profile["sandbox_workspace_write"]["network_access"] is False and profile["web_search"] == "disabled"
+            and profile["shell_environment_policy"]["set"]["CARGO_NET_OFFLINE"] == "true", "Codex offline profile")
+    print("AI links, prompts, permissions and offline profile passed")
+
+
+def check_git():
+    # Use a fresh repository so existing machine exclusions cannot hide a gap.
+    run("git", "init", "-q")
+    run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config", "--list", "--name-only")
+    (home / ".gitignore").write_bytes((ROOT / ".gitignore").read_bytes())
+    private = {
+        ".ssh/config.local", ".gnupg/pinentry-auto.local", ".config/git/config.local", ".config/tmux/local.conf",
+        ".config/fish/local.fish", ".config/shell/local.sh", ".config/zsh/.histfile", ".bash_history",
+        ".local/share/fish/fish_history", ".claude/.credentials.json", ".claude/projects/demo/session.jsonl",
+        ".codex/auth.json", ".codex/config.toml", ".codex/sessions/demo.jsonl", ".local/share/opencode/auth.json",
+        ".gemini/antigravity-cli/antigravity-oauth-token", ".cargo/credentials", ".cargo/credentials.toml",
+    }
+    shared = (".claude/settings.json", ".claude/agents/verify.md", ".codex/local.config.toml", ".ssh/config")
+    ignored = set(run("git", "check-ignore", "--", *private, *shared).splitlines())
+    require(ignored == private, f"unexpected ignore rules for {sorted(ignored ^ private)}")
+    print("Git configuration and private path exclusions passed")
+
+
+def check_shells():
+    common = ROOT / ".config/shell/common.sh"
+    for name in (".local/bin/tmux-pick", ".local/bin/pinentry-auto"):
+        run("sh", "-n", ROOT / name)
+    for file in (ROOT / ".bashrc", common):
+        run("bash", "-n", file)
+    for file in (ROOT / ".zshenv", ROOT / ".config/zsh/.zprofile", ROOT / ".config/zsh/.zshrc", common):
+        run("zsh", "-fn", file)
+    for file in (ROOT / ".config/fish").rglob("*.fish"):
+        run("fish", "--no-config", "-n", file)
+
+    # Synthetic hook and fallback. No actual PIN request or agent socket.
+    hook = home / "pinentry-auto.local"
+    hook.write_text('echo hook\nexit 0\n')
+    hook.chmod(0o600)
+    fallback = home / "pinentry-mac"
+    fallback.write_text("#!/bin/sh\necho fallback\n")
+    fallback.chmod(0o700)
+    pin = ROOT / ".local/bin/pinentry-auto"
+    run("shellcheck", "-x", "-P", home, pin, ROOT / ".local/bin/tmux-pick")
+    env = dict(GNUPGHOME=str(home), PINENTRY_USER_DATA="gui", PATH=f"{home}:{os.environ['PATH']}")
+    require(run(pin, **env) == "hook\n", "private PIN hook rejected")
+    hook.rename(home / "target")
+    hook.symlink_to("target")
+    rejected = run(pin, stderr=subprocess.STDOUT, **env)
+    require("pinentry-auto: ignoring" in rejected and rejected.endswith("fallback\n") and "hook\n" not in rejected,
+            "symlinked PIN hook must be rejected with a warning")
+
+    shims, local = home / "asdf data/shims", home / ".local/bin"
+    commands = [("bash", "--norc", "-c", '. "$1"; printf "%s" "$PATH"', "bash", common),
+                ("zsh", "-fc", '. "$1"; printf "%s" "$PATH"', "zsh", common),
+                ("fish", "--no-config", "-c", 'source $argv[1]; string join : -- $PATH',
+                 ROOT / ".config/fish/conf.d/asdf.fish")]
+    for command in commands:
+        for path in (f"{shims}:/usr/bin:/bin", f"{local}:/usr/bin:{shims}:/bin:{local}"):
+            result = run(shutil.which(command[0]), *command[1:], PATH=path, ASDF_DATA_DIR=str(shims.parent),
+                         SSH_CONNECTION="fixture", SSH_AUTH_SOCK="fixture")
+            require(result.rstrip("\n") == f"{shims}:{local}:/usr/bin:/bin", f"{command[0]} PATH order")
+    print("Shell syntax, ShellCheck, PIN hook and PATH passed")
+
+
+def check_editors():
+    tomllib.loads((ROOT / ".config/starship.toml").read_text())
+    ET.parse(ROOT / ".config/fontconfig/fonts.conf")
+    colors = json.loads((ROOT / ".config/Code/User/settings.json").read_text())["workbench.colorCustomizations"]
+    names = "Black Red Green Yellow Blue Magenta Cyan White".split()
+    expected = [colors[f"terminal.ansi{shade}{name}"].lower() for shade in ("", "Bright") for name in names]
+    ghostty = (ROOT / ".config/ghostty/config").read_text()
+    palette = dict(re.findall(r"^palette = (\d+)=(#\w+)$", ghostty.lower(), re.M))
+    require([palette[str(i)] for i in range(16)] == expected, "Ghostty and VS Code palettes differ")
+
+    (home / ".config").mkdir(exist_ok=True)
+    (home / ".config/nvim").symlink_to(ROOT / ".config/nvim")
+    lua = """lua if package.loaded["core.options"] and package.loaded["core.keymaps"] and vim.g.colors_name == "prism"
+        then for i = 0, 15 do io.write(vim.g["terminal_color_" .. i], " ") end end"""
+    actual = run("nvim", "--headless", "--noplugin", "-i", "NONE", "-n", "+" + lua, "+qa")
+    require(actual.lower().split() == expected, "Neovim startup or ANSI palette mismatch")
+    print("Editor and terminal settings and all 16 ANSI colours passed")
+
+
+if __name__ == "__main__":
+    require(ROOT != Path.home().resolve() and (ROOT / ".git").exists(),
+            "run from the root of an isolated checkout")
+    for tool in ("git", "bash", "sh", "fish", "zsh", "nvim", "shellcheck"):
+        require(shutil.which(tool), f"{tool} is required")
+    with tempfile.TemporaryDirectory() as directory:
+        home = Path(directory)
+        try:
+            check_agents()
+            check_git()
+            check_shells()
+            check_editors()
+            print(run(ROOT / ".local/bin/agent-usage", "--self-test"), end="")
+        except subprocess.CalledProcessError as error:
+            if error.stdout:
+                print(error.stdout, file=sys.stderr)
+            sys.exit(f"dotfiles-check: {error}")
