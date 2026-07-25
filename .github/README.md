@@ -266,6 +266,19 @@ OpenCode uses the same `verify.md` and
 `security.md` prompts as Claude Code. Model selection is configured per
 client. Projects provide specialist prompts and call the reviewers they need.
 
+### Local commands in Codex
+
+Start in a trusted checkout with `codex --profile local`. The
+[local profile](../.codex/local.config.toml) runs project commands without
+approval prompts and denies requests for more access. Sandboxed commands
+can write to the workspace and temporary directories and can read files
+outside the checkout. The workspace's `.git` stays read-only.
+
+Network access is off for sandboxed commands, including scripts, so they
+cannot push to a network remote or download dependencies. Cargo needs the
+toolchain and dependencies available locally. The profile also disables
+web search. Apps and MCP servers have separate permissions.
+
 ### Settings for one project
 
 Nothing here names a project. What one project needs lives beside it,
@@ -360,7 +373,7 @@ are the exception and keep CRLF.
 | Git | `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
-| AI | `.config/ai/AGENTS.md`, `.claude/`, `.config/opencode/`, `.local/bin/agent-usage` |
+| AI | `.config/ai/AGENTS.md`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
