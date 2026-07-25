@@ -45,11 +45,20 @@ def check_agents():
     guide = "~/.config/ai/REVIEW.md"
     require((ROOT / guide[2:]).is_file() and guide in shared.read_text(), "missing review guide")
     for role in ("verify", "security"):
-        prompt = ROOT / f".claude/agents/{role}.md"
+        # OpenCode loads the shared text as the whole prompt. Claude Code's
+        # file needs its own front matter, so only the text after it is shared.
+        prompt = ROOT / f".config/ai/agents/{role}.md"
         source = opencode["agents"][role]["system"]
         require(source.startswith("{file:") and source.endswith("}") and (folder / source[6:-1]).samefile(prompt),
                 f"OpenCode must use the shared {role} prompt")
-        require(guide in prompt.read_text(), f"{role} must use the review guide")
+        text = prompt.read_text()
+        require(guide in text and not text.startswith("---"), f"{role} must use the review guide, without front matter")
+        # Both front matter delimiters must stand on lines of their own, or
+        # Claude Code reads the file as text with no agent definition.
+        parts = re.fullmatch(r"---\n(.*?\n)---\n(.*)", (ROOT / f".claude/agents/{role}.md").read_text(), re.S)
+        require(parts and re.search(rf"^name: {role}$", parts[1], re.M),
+                f"Claude Code's {role} agent needs front matter naming it")
+        require(parts[2].lstrip("\n") == text, f"Claude Code's {role} prompt must match the shared one")
 
     # Both the shell and the Read tool must protect each credential store.
     denied = set(claude["sandbox"]["filesystem"]["denyRead"])

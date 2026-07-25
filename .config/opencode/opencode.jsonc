@@ -108,7 +108,7 @@
       "description": "Adversarial read-only diff verifier, on a model from a lab other than the coder's: checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits",
       "mode": "subagent",
       "model": "openai/gpt-6.2-sol#high",
-      "system": "{file:../../.claude/agents/verify.md}",
+      "system": "{file:../ai/agents/verify.md}",
       "permissions": [
         {"action": "shell", "resource": "*", "effect": "ask"},
         {
@@ -122,7 +122,7 @@
       "description": "Deep read-only security reviewer",
       "mode": "subagent",
       "model": "claude-agent/claude-mythos-5-2#high",
-      "system": "{file:../../.claude/agents/security.md}",
+      "system": "{file:../ai/agents/security.md}",
       "permissions": [
         {"action": "shell", "resource": "*", "effect": "deny"},
         {
