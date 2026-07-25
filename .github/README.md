@@ -342,15 +342,10 @@ untracked, on each machine:
 
 In OpenCode, `build` is the worker and `plan` is the architect. Select
 Fable in the model picker when you want it to implement in the primary
-session. For a Gemini 4 Neon review through your Antigravity sign-in, run
-`/review-neon <base>` in OpenCode and approve the shell call if the project
-allows Google to review its code. The existing `/verify` remains available
-through OpenCode. The Antigravity review is reported separately from
-OpenCode's native session statistics.
-
-When OpenCode can reach Neon natively, route `/review-neon` to a native
-review agent with the shared `verify.md` prompt and drop the shell rule for
-`agy`.
+session. `/verify` runs the reviewer on request. There is no separate
+Gemini review: once OpenCode can reach Neon natively, it can run `verify`
+directly. OpenCode still asks before running `agy`, which would send code
+to Google under your Antigravity sign-in.
 
 In projects with `.agents/skills` or `.agents/agents`, link the directories
 explicitly if your Claude installation needs `.claude/` entry points. Check

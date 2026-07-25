@@ -60,6 +60,29 @@ def check_agents():
                 f"Claude Code's {role} agent needs front matter naming it")
         require(parts[2].lstrip("\n") == text, f"Claude Code's {role} prompt must match the shared one")
 
+    # Gemini reviews wait for native support; until then nothing shells out
+    # to Antigravity unasked, and the built-in general agent stays off.
+    require("review-neon" not in opencode["commands"], "OpenCode must not shell out for Gemini reviews")
+    def effect(rules, action, resource):
+        # OpenCode applies the last matching rule. Its * and ? match any
+        # characters, and a trailing " *" also matches the bare command.
+        found = None
+        for rule in rules:
+            pattern = re.escape(rule["resource"]).replace(r"\*", ".*").replace(r"\?", ".")
+            pattern = re.sub(r"\\ \.\*$", "( .*)?", pattern)
+            if rule["action"] in (action, "*") and re.fullmatch(pattern, resource, re.S):
+                found = rule["effect"]
+        return found
+
+    # An agent's rules follow the global ones, so a later allow, global or
+    # per agent, would undo the ask.
+    for name, agent in opencode["agents"].items():
+        rules = opencode["permissions"] + agent.get("permissions", [])
+        for command in ("agy", "agy --print review", "agy -m gemini-4-neon-high --print 'a/b c'"):
+            require(effect(rules, "shell", command) in ("ask", "deny"),
+                    f"OpenCode's {name} agent must ask before running {command}")
+    require(opencode["agents"]["general"] == {"disabled": True}, "OpenCode's general agent must stay disabled")
+
     # Both the shell and the Read tool must protect each credential store.
     denied = set(claude["sandbox"]["filesystem"]["denyRead"])
     directories = {"~/.ssh", "~/.gnupg", "~/.aws", "~/.config/gcloud"}
