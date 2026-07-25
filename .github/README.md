@@ -258,20 +258,16 @@ works without asking.
 Keep auth, session history and machine-specific settings out of the
 repository. Use explicit paths with `config add`.
 
-The primary agent handles routine changes directly. Start a fresh session when
-switching projects. An independent review covers one coherent unit. Give it
-the base and head and which pass it is, then the prior findings and the
-changed tree for any recheck. From the third pass on the same base, `verify`
-hands open blockers and serious unresolved concerns back to me without
-reviewing the diff, unless I or the project allow another pass.
-`/verify` in OpenCode is a pass I asked for.
-Report required reviews that could not run. The project decides which gates
-and specialist reviewers it needs. Findings cite the reviewed code, show
-evidence and impact, and explain why any blocker must be fixed before
-handover. Track separately fixable issues away from the delivery diff.
-OpenCode uses the same `verify.md` and
-`security.md` prompts as Claude Code. Model selection is configured per
-client. Projects provide specialist prompts and call the reviewers they need.
+All four clients read the [review guide](../.config/ai/REVIEW.md) when
+requesting or doing a review. In an isolated environment, supply a trusted
+copy alongside the instructions. Give the shell-free security reviewer
+the bounded diff as well as the base, head and pass number. Check the diff
+for secrets and provider restrictions first.
+
+OpenCode and Claude Code share the `verify.md` and `security.md` prompts.
+Model selection stays per client. After two passes on one base, outstanding
+blockers and serious concerns come back to me for a decision. OpenCode's
+`/verify` is an explicit request for another pass.
 
 ### Local commands in Codex
 
@@ -380,7 +376,7 @@ are the exception and keep CRLF.
 | Git | `.gitignore`, `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
-| AI | `.config/ai/AGENTS.md`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
+| AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
