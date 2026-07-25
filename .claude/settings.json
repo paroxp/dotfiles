@@ -24,6 +24,7 @@
       "Read(~/.codex/auth.json)",
       "Read(~/.local/share/opencode/auth.json)",
       "Read(~/.gemini/antigravity-cli/antigravity-oauth-token)",
+      "Read(~/.cargo/credentials)",
       "Read(~/.cargo/credentials.toml)",
       "Read(~/.git-credentials)",
       "Read(~/.netrc)",
@@ -100,6 +101,7 @@
         "~/.codex/auth.json",
         "~/.local/share/opencode/auth.json",
         "~/.gemini/antigravity-cli/antigravity-oauth-token",
+        "~/.cargo/credentials",
         "~/.cargo/credentials.toml",
         "~/.git-credentials",
         "~/.netrc"
