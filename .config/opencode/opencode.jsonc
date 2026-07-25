@@ -6,8 +6,10 @@
   // million-token window. Every step reads the conversation again,
   // and that reading was three quarters of what build and general cost.
   // A count of tokens to keep free, not a share of the window: a count as
-  // large as a model's window is ignored, so GPT-6.2 Sol and Grok, at
-  // 500k, keep the default and verify is not compacted at 200k.
+  // large as a model's window is ignored. Kimi K3.1 Pro has a million,
+  // so verify is compacted at about 200k like the Claude models. The
+  // catalogue gives GPT-6.3 Astra and Luna 922k of input, so plan, as on
+  // GPT-6.2 Astra before, is compacted at about 120k.
   "compaction": {
     "buffer": 800000
   },
@@ -66,16 +68,19 @@
       "effect": "deny"
     }
   ],
+  // Each role's model is the first one OpenCode can reach in its chain in
+  // .github/README.md. Nothing switches at run time: /radar reports when a
+  // chain's head becomes reachable, and dotfiles-check keeps both in step.
   "agents": {
     "build": {
       "description": "Default primary agent: implements and tests directly, delegates independent work, and follows the project's own procedure for handing work over",
       "mode": "primary",
-      "model": "claude-agent/opus#medium"
+      "model": "claude-agent/opus#high"
     },
     "plan": {
       "description": "Architect for system design, hard bugs and races, and task decomposition",
       "mode": "all",
-      "model": "openai/gpt-6.2-astra#high",
+      "model": "openai/gpt-6.3-astra#high",
       "permissions": [
         {
           "action": "edit",
@@ -108,7 +113,7 @@
     "verify": {
       "description": "Adversarial read-only diff verifier, on a model from a lab other than the coder's: checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits",
       "mode": "subagent",
-      "model": "openai/gpt-6.2-sol#high",
+      "model": "opencode-go/kimi-k3.1-pro#high",
       "system": "{file:../ai/agents/verify.md}",
       "permissions": [
         {"action": "shell", "resource": "*", "effect": "ask"},
@@ -143,7 +148,7 @@
     },
     "radar": {
       "description": "Audit connected model catalogs against current agent assignments and recommend upgrades",
-      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare them with the agent assignments in the global and active project OpenCode configs and in Claude settings and agent definitions. Report: (1) whether each role (`build`, `plan`, `explore`, `verify` and `security`) is on the strongest model for its job, (2) models newly added or upgraded, and (3) exact config diffs for any upgrade recommended."
+      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare them with the role chains under \"OpenCode roles and models\" in `~/.github/README.md`, the agent assignments in the global and active project OpenCode configs, and Claude settings and agent definitions. Count a Gemini entry as available only through Google's own provider. Report: (1) for each role (`build`, `plan`, `explore`, `verify` and `security`), whether it runs on the first available model in its chain, naming any plain-text entry that has become available and any ID or variant that has gone, (2) whether `verify` is from a different lab than `build`, (3) models newly added or upgraded that should join or replace a chain entry, and (4) exact diffs to the README chains and `opencode.jsonc` for any change recommended."
     }
   }
 }

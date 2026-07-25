@@ -83,6 +83,54 @@ def check_agents():
                     f"OpenCode's {name} agent must ask before running {command}")
     require(opencode["agents"]["general"] == {"disabled": True}, "OpenCode's general agent must stay disabled")
 
+    # Each role runs on the first model ID in its README chain; plain-text
+    # entries are models OpenCode cannot reach yet. The reviewer is from
+    # another lab than the coder, judged by model name, whoever hosts it.
+    readme = (ROOT / ".github/README.md").read_text()
+    section = readme.split("\n### OpenCode roles and models\n", 1)
+    require(len(section) == 2, "README must have an OpenCode roles and models section")
+    lines = section[1].split("\n###", 1)[0].splitlines()
+    header = "| Role | Mode | Chain, first available first | Boundaries |"
+    require(header in lines, "README roles table must keep its header")
+    start = lines.index(header)
+    end = next((i for i in range(start, len(lines)) if not lines[i].startswith("|")), len(lines))
+    table = lines[start:end]
+    # Every row stands whole on one line, and nothing table-like sits
+    # outside the table, so a broken row cannot drop out unnoticed.
+    require(table[1] == "|---|---|---|---|" and sum(line.lstrip().startswith("|") for line in lines) == len(table),
+            "README roles table must be one unbroken table")
+    chains = {}
+    for line in table[2:]:
+        cells = line.split(" | ")
+        require(len(cells) == 4 and cells[0].startswith("| `") and line.endswith(" |"),
+                f"README roles table row must have four cells on one line: {line}")
+        role = cells[0][2:].strip("`")
+        require(role not in chains, f"README lists {role} twice")
+        # An entry is a backticked provider/model#variant, or a model's name
+        # in plain text while OpenCode cannot reach it.
+        chains[role] = []
+        for entry in cells[2].split(" → "):
+            if entry.startswith("`"):
+                require(re.fullmatch(r"`[\w-]+/[\w.-]+#\w+`", entry), f"{role} chain has a malformed ID: {entry}")
+                chains[role].append(entry.strip("`"))
+            else:
+                require(re.fullmatch(r"[A-Z][\w.]*( [\w.]+)*", entry), f"{role} chain has a malformed name: {entry}")
+    roles = {"build", "plan", "verify", "security", "explore"}
+    require(set(chains) == roles, f"README chains must cover exactly {sorted(roles)}, not {sorted(chains)}")
+    for role, chain in chains.items():
+        model = opencode["agents"][role].get("model")
+        require(chain and model == chain[0], f"OpenCode {role} must run on its chain's first ID, {chain[:1]}")
+
+    def lab(model):
+        name = model.split("/", 1)[1]
+        for prefix, owner in (("claude-", "Anthropic"), ("opus", "Anthropic"), ("fable", "Anthropic"),
+                              ("haiku", "Anthropic"), ("sonnet", "Anthropic"), ("gpt-", "OpenAI"),
+                              ("kimi-", "Moonshot"), ("gemini-", "Google"), ("deepseek-", "DeepSeek")):
+            if name.startswith(prefix):
+                return owner
+        sys.exit(f"dotfiles-check: no lab known for {model}")
+    require(lab(chains["verify"][0]) != lab(chains["build"][0]), "verify must be from another lab than build")
+
     # Both the shell and the Read tool must protect each credential store.
     denied = set(claude["sandbox"]["filesystem"]["denyRead"])
     directories = {"~/.ssh", "~/.gnupg", "~/.aws", "~/.config/gcloud"}

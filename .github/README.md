@@ -289,6 +289,32 @@ Model selection stays per client. After two passes on one base, outstanding
 blockers and serious concerns come back to me for a decision. OpenCode's
 `/verify` is an explicit request for another pass.
 
+### OpenCode roles and models
+
+Each role runs on the first model in its chain that OpenCode can reach.
+A model shown in plain text, not as an ID, is not available yet and is
+skipped. The Gemini entries wait for OpenCode to reach Google directly.
+OpenCode has no automatic failover: when a chain's head becomes
+available or a model is withdrawn, `/radar` says so and the assignment
+in `opencode.jsonc` changes by hand. `dotfiles-check` requires each
+role's model to be the first ID in its chain, and `verify` to be from
+another lab than `build`.
+
+| Role | Mode | Chain, first available first | Boundaries |
+|---|---|---|---|
+| `build` | primary, default | `claude-agent/opus#high` → `claude-agent/fable#medium` → `openai/gpt-6.3-astra#high` | Project read and write, and shell; asks before pushes and agent configuration edits; refuses to skip hooks or signing |
+| `plan` | primary or subagent | `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` → Gemini 4 Neon high | Read-only, except plan files in `~/.opencode/plan/` |
+| `verify` | subagent and `/verify` | Gemini 4 Neon high → `opencode-go/kimi-k3.1-pro#high` → `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` | No edits; asks before each shell command |
+| `security` | subagent | `claude-agent/claude-mythos-5-2#high` → Gemini 4 Neon xhigh → `claude-agent/fable#high` → `openai/gpt-6.3-astra#high` | No edits and no shell |
+| `explore` | subagent | `claude-agent/haiku#low` → Gemini 4 Hydrogen low → `openai/gpt-6-luna#low` → `opencode-go/deepseek-v4.1-flash#low` | No edits and no shell |
+
+The built-in `general` agent is disabled. The chains are checked
+separately, so a fallback can put `verify` in the same lab as `build`;
+when you move a role down its chain, choose `verify`'s model from
+another lab than the one `build` is on. If only one lab can be reached,
+`dotfiles-check` fails on purpose: running `verify` in `build`'s lab is
+your decision, recorded by changing that check in the same commit.
+
 ### Local commands in Codex
 
 Start in a trusted checkout with `codex --profile local`. The
@@ -343,9 +369,10 @@ untracked, on each machine:
 In OpenCode, `build` is the worker and `plan` is the architect. Select
 Fable in the model picker when you want it to implement in the primary
 session. `/verify` runs the reviewer on request. There is no separate
-Gemini review: once OpenCode can reach Neon natively, it can run `verify`
-directly. OpenCode still asks before running `agy`, which would send code
-to Google under your Antigravity sign-in.
+Gemini review: Neon heads the `verify` chain under "OpenCode roles and
+models", for when OpenCode can reach it. OpenCode still asks before
+running `agy`, which would send code to Google under your Antigravity
+sign-in.
 
 In projects with `.agents/skills` or `.agents/agents`, link the directories
 explicitly if your Claude installation needs `.claude/` entry points. Check
