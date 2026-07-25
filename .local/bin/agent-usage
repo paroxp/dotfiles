@@ -692,6 +692,16 @@ def listed(ask=opencode, most=PAGES):
     ...          "b": {"json": {"data": [{"id": "ses_1"}, {"id": "ses_2"}]}}})
     ['ses_1', 'ses_2']
 
+    A duplicated listing can disagree on dates. Count the exported
+    steps in the requested window, even if the first listing was stale:
+
+    >>> data = [{"id": "ses_1", "time": {"updated": day("2026-12-01")}},
+    ...         {"id": "ses_1", "time": {"updated": day("2026-12-04")}}]
+    >>> export = an_export("build", a_step("build"), a_step("build", at="2026-12-03 12:00"))
+    >>> status, out, err = tried(["--since", "2026-12-02"], {"ses_1": export}, {"": {"json": {"data": data}}})
+    >>> status, out.splitlines()[0], err
+    (0, '2026-12-03 to 2026-12-03: 1 sessions, 1 steps', '')
+
     A list that gives another page for ever is given up on:
 
     >>> again = {"json": {"data": full, "cursor": {"next": "again"}}}
@@ -723,9 +733,14 @@ def listed(ask=opencode, most=PAGES):
         if (not isinstance(data, list) or not isinstance(cursor, (str, type(None)))
                 or not all(isinstance(session, dict) and isinstance(session.get("id"), str) for session in data)):
             raise Failed("the list of sessions is not of the shape expected")
-        # Keep the first occurrence even if the list changes as it is read.
+        # Dates can change between sightings. For repeated IDs, filter
+        # the exported steps instead of skipping on stale list metadata.
         for session in data:
-            sessions.setdefault(session["id"], session)
+            ident = session["id"]
+            if ident in sessions:
+                sessions[ident].pop("time", None)
+            else:
+                sessions[ident] = session
         if not cursor:
             return list(sessions.values())
     raise Failed(f"the list of sessions had not ended after {most} pages")
