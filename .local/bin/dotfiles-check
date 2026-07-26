@@ -131,7 +131,8 @@ def check_agents():
         sys.exit(f"dotfiles-check: no lab known for {model}")
     require(lab(chains["verify"][0]) != lab(chains["build"][0]), "verify must be from another lab than build")
 
-    # Both the shell and the Read tool must protect each credential store.
+    # Both the shell and the Read tool must protect each credential store, and
+    # OpenCode must carry matching read denials plus edit denials for SSH/GPG.
     denied = set(claude["sandbox"]["filesystem"]["denyRead"])
     directories = {"~/.ssh", "~/.gnupg", "~/.aws", "~/.config/gcloud"}
     required = directories | {"~/.cargo/credentials", "~/.cargo/credentials.toml"}
@@ -139,6 +140,22 @@ def check_agents():
     reads = {rule for rule in claude["permissions"]["deny"] if rule.startswith("Read(")}
     expected = {f"Read({path}/**)" if path in directories else f"Read({path})" for path in denied}
     require(reads == expected, f"Claude Read rules differ from sandbox protections for {sorted(expected ^ reads)}")
+    opencode_reads = {r["resource"] for r in opencode["permissions"]
+                      if r["action"] == "read" and r["effect"] == "deny"}
+    expected_opencode_reads = {f"{path}/*" if path in directories else path for path in denied}
+    require(opencode_reads == expected_opencode_reads,
+            f"OpenCode read denials differ from sandbox protections for {sorted(expected_opencode_reads ^ opencode_reads)}")
+    for name, agent in opencode["agents"].items():
+        if agent.get("disabled"):
+            continue
+        rules = opencode["permissions"] + agent.get("permissions", [])
+        for path in denied:
+            sample = f"{path}/sub/secret" if path in directories else path
+            require(effect(rules, "read", sample) == "deny",
+                    f"OpenCode's {name} agent must deny reads of {sample}")
+        for path in ("~/.ssh/id_ed25519", "~/.gnupg/secring.gpg"):
+            require(effect(rules, "edit", path) == "deny",
+                    f"OpenCode's {name} agent must deny edits of {path}")
     edits = {r["resource"]: r["effect"] for r in opencode["permissions"] if r["action"] == "edit"}
     for pattern in (".codex/*.toml", ".config/ai/*", ".config/opencode/*", ".claude/agents/*"):
         glob = pattern + "*" if pattern.endswith("/*") else pattern

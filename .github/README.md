@@ -260,10 +260,15 @@ An agent it starts cannot start agents of its own
 (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`), so one delegated task does not
 grow into a tree of agents each reading the same files again.
 
-Claude Code and OpenCode carry the same rules: ask before any push
-(`git *push*`, `config *push*`), refuse skipping hooks or signing, and ask
-before edits to client settings, Codex profiles, shared instructions and
-Claude reviewer prompts, including copies in isolated dotfiles checkouts.
+Claude Code and OpenCode carry matching policy rules: ask before any push
+(`git *push*`, `config *push*`), refuse skipping hooks or signing, deny
+read-tool access to `~/.ssh`, `~/.gnupg`, cloud credentials, Cargo
+credentials and agent sign-ins, deny edits under `~/.ssh` and `~/.gnupg`,
+and ask before edits to client settings, Codex profiles, shared instructions
+and Claude reviewer prompts, including copies in isolated dotfiles
+checkouts. Claude Code also enforces the private-path and write boundaries in
+its OS sandbox for Bash; OpenCode has no OS sandbox, so its read/edit rules
+guard only its file tools, not `shell`.
 Codex and Antigravity get only the shared
 instructions, plus whatever their own sandbox does: Codex's has no network
 by default. They keep their settings, and the folders they trust, in files
