@@ -21,6 +21,7 @@
 /.cargo/credentials
 /.cargo/credentials.toml
 /.git-credentials
+/.config/git/credentials
 /.netrc
 
 # Agent state includes credentials, project trust, databases and transcripts.

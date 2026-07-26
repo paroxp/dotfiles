@@ -27,6 +27,9 @@
       "Read(~/.cargo/credentials)",
       "Read(~/.cargo/credentials.toml)",
       "Read(~/.git-credentials)",
+      "Read(~/.config/git/credentials)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.config/glab-cli/config.yml)",
       "Read(~/.netrc)",
       "Edit(~/.ssh/**)",
       "Edit(~/.gnupg/**)"
@@ -109,6 +112,9 @@
         "~/.cargo/credentials",
         "~/.cargo/credentials.toml",
         "~/.git-credentials",
+        "~/.config/git/credentials",
+        "~/.config/gh/hosts.yml",
+        "~/.config/glab-cli/config.yml",
         "~/.netrc"
       ]
     }

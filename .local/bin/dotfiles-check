@@ -14,6 +14,10 @@ from pathlib import Path
 
 
 ROOT = Path.cwd()
+CREDENTIAL_FILES = {
+    ".cargo/credentials", ".cargo/credentials.toml", ".git-credentials", ".config/git/credentials",
+    ".config/gh/hosts.yml", ".config/glab-cli/config.yml", ".netrc",
+}
 
 
 def require(ok, message):
@@ -152,8 +156,8 @@ def check_agents():
     # OpenCode must carry matching read denials plus edit denials for SSH/GPG.
     denied = set(claude["sandbox"]["filesystem"]["denyRead"])
     directories = {"~/.ssh", "~/.gnupg", "~/.aws", "~/.config/gcloud"}
-    required = directories | {"~/.cargo/credentials", "~/.cargo/credentials.toml"}
-    require(required <= denied, "missing sandbox protection for a private directory or Cargo credentials")
+    required = directories | {f"~/{path}" for path in CREDENTIAL_FILES}
+    require(required <= denied, f"missing sandbox protection for {sorted(required - denied)}")
     reads = {rule for rule in claude["permissions"]["deny"] if rule.startswith("Read(")}
     expected = {f"Read({path}/**)" if path in directories else f"Read({path})" for path in denied}
     require(reads == expected, f"Claude Read rules differ from sandbox protections for {sorted(expected ^ reads)}")
@@ -204,7 +208,7 @@ def check_git():
         ".config/fish/local.fish", ".config/shell/local.sh", ".config/zsh/.histfile", ".bash_history",
         ".local/share/fish/fish_history", ".claude/.credentials.json", ".claude/projects/demo/session.jsonl",
         ".codex/auth.json", ".codex/config.toml", ".codex/sessions/demo.jsonl", ".local/share/opencode/auth.json",
-        ".gemini/antigravity-cli/antigravity-oauth-token", ".cargo/credentials", ".cargo/credentials.toml",
+        ".gemini/antigravity-cli/antigravity-oauth-token", *CREDENTIAL_FILES,
     }
     shared = (".claude/settings.json", ".claude/agents/verify.md", ".claude/skills",
               ".agents/skills", ".codex/local.config.toml", ".ssh/config")

@@ -285,8 +285,8 @@ grow into a tree of agents each reading the same files again.
 
 Claude Code and OpenCode carry matching policy rules: ask before any push
 (`git *push*`, `config *push*`), refuse skipping hooks or signing, deny
-read-tool access to `~/.ssh`, `~/.gnupg`, cloud credentials, Cargo
-credentials and agent sign-ins, deny edits under `~/.ssh` and `~/.gnupg`,
+read-tool access to `~/.ssh`, `~/.gnupg`, cloud credentials, Cargo,
+Git, GitHub CLI and GitLab CLI credentials and agent sign-ins, deny edits under `~/.ssh` and `~/.gnupg`,
 and ask before edits to client settings, Codex profiles, shared instructions,
 skills and Claude reviewer prompts, including copies in isolated dotfiles
 checkouts. Claude Code also enforces the private-path and write boundaries in
@@ -301,7 +301,10 @@ project folders there, never the home folder: in a trusted folder the client
 works without asking.
 
 Keep auth, session history and machine-specific settings out of the
-repository. Use explicit paths with `config add`.
+repository. Git can store plaintext credentials in `~/.git-credentials`
+or `~/.config/git/credentials`. Both default paths are ignored. If you
+use a custom store or XDG directory, protect that path separately.
+Use explicit paths with `config add`.
 
 All four clients read the [review guide](../.config/ai/REVIEW.md) when
 requesting or doing a review. In an isolated environment, supply a trusted
