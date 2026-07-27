@@ -346,7 +346,7 @@ another lab than `build`.
 |---|---|---|---|
 | `build` | primary, default | `claude-agent/opus#high` → `claude-agent/fable#medium` → `openai/gpt-6.3-astra#high` | Project read and write, and shell; asks before pushes and agent configuration edits; refuses to skip hooks or signing |
 | `plan` | primary or subagent | `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` → Gemini 4 Neon high | Read-only, except plan files in `~/.opencode/plan/` |
-| `verify` | subagent and `/verify` | Gemini 4 Neon high → `opencode-go/kimi-k3.1-pro#high` → `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` | No edits; asks before each shell command |
+| `verify` | subagent and `/verify` | Gemini 4 Neon high → `opencode-go/kimi-k3.1-pro#high` → `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` | No edits and no shell; reviews the diff it is given, and `/verify` supplies the one since the upstream |
 | `security` | subagent | `claude-agent/claude-mythos-5-2#high` → Gemini 4 Neon xhigh → `claude-agent/fable#high` → `openai/gpt-6.3-astra#high` | No edits and no shell |
 | `explore` | subagent | `claude-agent/haiku#low` → Gemini 4 Hydrogen low → `openai/gpt-6-luna#low` → `opencode-go/deepseek-v4.1-flash#low` | No edits and no shell |
 

@@ -102,6 +102,13 @@ def check_agents():
         for command in ("agy", "agy --print review", "agy -m gemini-4-neon-high --print 'a/b c'"):
             require(effect(rules, "shell", command) in ("ask", "deny"),
                     f"OpenCode's {name} agent must ask before running {command}")
+    # The reviewers have no shell: an allowed git command can read any file
+    # or write one, and asking for each made me the bottleneck.
+    for name in ("verify", "security"):
+        rules = opencode["permissions"] + opencode["agents"][name]["permissions"]
+        for command in ("git diff", "git status --short", "cat README.md"):
+            require(effect(rules, "shell", command) == "deny", f"OpenCode's {name} agent must not run {command}")
+        require(effect(rules, "edit", "README.md") == "deny", f"OpenCode's {name} agent must not edit")
     require(opencode["agents"]["general"] == {"disabled": True}, "OpenCode's general agent must stay disabled")
 
     # Each role runs on the first model ID in its README chain; plain-text

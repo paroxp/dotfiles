@@ -142,12 +142,16 @@
       ]
     },
     "verify": {
-      "description": "Adversarial read-only diff verifier, on a model from a lab other than the coder's: checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits",
+      "description": "Adversarial read-only diff verifier, on a model from a lab other than the coder's: checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits. It has no shell, so give it the base, head and the diff itself",
       "mode": "subagent",
       "model": "opencode-go/kimi-k3.1-pro#high",
       "system": "{file:../ai/agents/verify.md}",
+      // No shell, like security: asking before each command made me the
+      // bottleneck, and allowing even git diff let it read any file and
+      // write one. The caller, or /verify, hands it the diff; it reads and
+      // searches the tree with its other tools.
       "permissions": [
-        {"action": "shell", "resource": "*", "effect": "ask"},
+        {"action": "shell", "resource": "*", "effect": "deny"},
         {
           "action": "edit",
           "resource": "*",
@@ -172,10 +176,15 @@
   },
   "commands": {
     "verify": {
+      // The block runs as I type the command, outside the permission
+      // rules, and puts the diff in the prompt. It takes no argument:
+      // OpenCode puts arguments in before it finds the block, so a quote
+      // or backtick in one could run anything. Any argument lands after
+      // the diff as text, and verify reports a base the diff does not cover.
       "description": "Run the adversarial verifier yourself over the current changes",
       "agent": "verify",
       "subagent": true,
-      "template": "Review the unit starting at $ARGUMENTS (or @{upstream} if omitted) through HEAD, including working-tree changes. If the base is missing or covers unrelated work, report that instead of expanding scope. The user asked for this run, so the pass limit does not apply to it."
+      "template": "Review the unit shown below, from the branch's upstream through HEAD, including working-tree changes. You have no shell: the commits, status and diff below are your evidence, and you can read and search the tree with your other tools. Untracked files are listed but not diffed; read any that matter. If the branch has no upstream, or text after the diff names another base, the diff below does not cover the unit: say so and stop. If the base covers unrelated work, report that instead of expanding scope. The user asked for this run, so the pass limit does not apply to it.\n\n!`b=$(git rev-parse --verify --quiet --short '@{upstream}^{commit}') || { echo \"This branch has no upstream, so there is no diff.\"; exit 0; }; echo \"Base @{upstream} is $b, HEAD is $(git rev-parse --short HEAD).\"; git log --oneline \"$b..HEAD\"; git status --short; git diff \"$b\" --`"
     },
     "radar": {
       "description": "Audit connected model catalogs against current agent assignments and recommend upgrades",
