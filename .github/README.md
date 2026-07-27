@@ -294,7 +294,26 @@ and ask before edits to client settings, Codex profiles, shared instructions,
 skills and Claude reviewer prompts, including copies in isolated dotfiles
 checkouts. Claude Code also enforces the private-path and write boundaries in
 its OS sandbox for Bash; OpenCode has no OS sandbox, so its read/edit rules
-guard only its file tools, not `shell`.
+guard only its file tools, not `shell`. OpenCode also denies its agents its
+own database and service files, which hold its tokens and API password.
+`plan`, `explore`, `verify` and `security` get no shell at all. Even so, the
+read denials alone don't keep secrets from them: `grep` checks only its
+pattern and returns lines from every file under the folder it searches, and
+a read rule matches the path as written, so `/proc/self/root/...` misses it.
+These agents therefore leave the project only for `~/code`, the Claude Code
+scratchpad, `~/.config/ai`, `~/.github`, Cargo's registry, Rust toolchains
+and `/usr`, and `plan` also for its plans in `~/.opencode/plan`, which it
+may not write as `AGENTS.md` or `CLAUDE.md`. Anywhere else is refused
+without asking. Keeping those folders free of credentials is a rule to
+follow, not something checked: a `.env` file in `~/code`, or a log with a
+token in the scratchpad, becomes readable to them. Start OpenCode in a
+project, never in the home folder, which would make all of it the project.
+One gap stays open: OpenCode follows a symlink without checking its
+target, so a link inside the project, or inside one of those folders, could
+point at a key. What these agents read goes to their model's provider and
+into their reports. `verify`, which reads untrusted diffs on another lab's
+model, has no web access, so it can't send anything elsewhere itself;
+`plan`, `explore` and `security` can, by fetching a URL.
 Codex and Antigravity get only the shared
 instructions, plus whatever their own sandbox does: Codex's has no network
 by default. They keep their settings, and the folders they trust, in files
@@ -345,10 +364,10 @@ another lab than `build`.
 | Role | Mode | Chain, first available first | Boundaries |
 |---|---|---|---|
 | `build` | primary, default | `claude-agent/opus#high` → `claude-agent/fable#medium` → `openai/gpt-6.3-astra#high` | Project read and write, and shell; asks before pushes and agent configuration edits; refuses to skip hooks or signing |
-| `plan` | primary or subagent | `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` → Gemini 4 Neon high | Read-only, except plan files in `~/.opencode/plan/` |
-| `verify` | subagent and `/verify` | Gemini 4 Neon high → `opencode-go/kimi-k3.1-pro#high` → `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` | No edits and no shell; reviews the diff it is given, and `/verify` supplies the one since the upstream |
-| `security` | subagent | `claude-agent/claude-mythos-5-2#high` → Gemini 4 Neon xhigh → `claude-agent/fable#high` → `openai/gpt-6.3-astra#high` | No edits and no shell |
-| `explore` | subagent | `claude-agent/haiku#low` → Gemini 4 Hydrogen low → `openai/gpt-6-luna#low` → `opencode-go/deepseek-v4.1-flash#low` | No edits and no shell |
+| `plan` | primary or subagent | `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` → Gemini 4 Neon high | Reads and searches the project and folders kept free of credentials (see above) without asking, and uses the web; may also ask you, start `explore` and write Markdown plans in `~/.opencode/plan/`; everything else refused |
+| `verify` | subagent and `/verify` | Gemini 4 Neon high → `opencode-go/kimi-k3.1-pro#high` → `openai/gpt-6.3-astra#high` → `claude-agent/fable#high` | Reads and searches the project and folders kept free of credentials (see above) without asking; no web; everything else refused; reviews the diff it is given, and `/verify` supplies the one since the upstream |
+| `security` | subagent | `claude-agent/claude-mythos-5-2#high` → Gemini 4 Neon xhigh → `claude-agent/fable#high` → `openai/gpt-6.3-astra#high` | Reads and searches the project and folders kept free of credentials (see above) without asking, and uses the web; everything else refused |
+| `explore` | subagent | `claude-agent/haiku#low` → Gemini 4 Hydrogen low → `openai/gpt-6-luna#low` → `opencode-go/deepseek-v4.1-flash#low` | Reads and searches the project and folders kept free of credentials (see above) without asking, and uses the web; everything else refused |
 
 The built-in `general` agent is disabled. The chains are checked
 separately, so a fallback can put `verify` in the same lab as `build`;
