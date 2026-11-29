@@ -10,11 +10,15 @@
       "Bash(git push:*)",
       "Edit(.githooks/**)",
       "Edit(tools/**)",
-      "Edit(.cargo/config.toml)",
+      "Edit(.cargo/**)",
+      "Edit(.config/**)",
+      "Edit(crates/xtask/**)",
       "Edit(deny.toml)",
       "Write(.githooks/**)",
       "Write(tools/**)",
-      "Write(.cargo/config.toml)",
+      "Write(.cargo/**)",
+      "Write(.config/**)",
+      "Write(crates/xtask/**)",
       "Write(deny.toml)"
     ]
   },
