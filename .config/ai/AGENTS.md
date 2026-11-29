@@ -56,24 +56,22 @@ guide, linter config or commit history), follow those where they differ from thi
 
 - Keep project skills and agent prompts vendor-neutral in `.agents/skills/` and `.agents/prompts/` (or `.agents/agents/`),
   with `AGENTS.md` as the canonical entry point (`CLAUDE.md` should only contain `@AGENTS.md`).
-- Separate dispatching, architecture, execution, exploration, and adversarial verification across models. Prefer rolling
-  family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned point-release numbers so upgrades apply automatically:
-  - **`orchestrator`** (`claude-agent/opus#medium`, default primary agent): daily coding driver and workflow router.
-    Handles direct tasks and single-file changes itself, and automatically routes non-trivial tasks through `architect`
-    (when multi-file or architectural) -> implementation -> `skeptic` before reporting work done.
-  - **`architect`** (`claude-agent/fable#max` / `fable`): max-effort big brain for system design, concurrency/race
-    diagnosis, multi-crate planning, and synthesizing complex reviews. Automatically consulted by `orchestrator` or
-    `executor` whenever a task is non-trivial or hits a design wall.
-  - **`executor`** (`claude-agent/opus#medium` / `opus`): hands-on subagent builder for parallel or isolated TDD loops
-    (`write failing test -> code -> run gates`) and mechanical refactors.
-  - **`skeptic`** (`opencode-go/kimi-k3.1-pro#high` or `fable`): mandatory read-only adversarial diff auditor run before
-    handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
-  - **`admin`** (`opencode-go/gemini-4-argon#high`): long-context specialist for roadmap triage, ADR cross-referencing,
-    Dependabot PRs, and large CI log analysis.
-  - **`security`** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`): deep read-only security, sandboxing,
-    and untrusted-input vulnerability auditor.
-  - **`explore`** (`claude-agent/haiku#low` or built-in fast scout): ultra-fast read-only codebase search to locate
-    files and symbols without polluting the main context window.
+- Use OpenCode's native agent names (`build`, `plan`, `general`, `explore`) plus two dedicated read-only verification
+  subagents (`verify`, `security`), and prefer rolling family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned
+  point-release numbers so upgrades apply automatically:
+  - **`build`** (`claude-agent/opus#medium` / `opus`, default primary agent): daily coding driver and workflow router.
+    Implements direct tasks test-first, spawns `general` for parallel work, consults `plan` for complex architecture,
+    and runs `verify` before reporting work done.
+  - **`plan`** (`claude-agent/fable#max` / `fable`, primary `Shift+Tab` mode & subagent): max-effort planner and
+    architect for system design, concurrency/race diagnosis, multi-crate planning, and review synthesis.
+  - **`general`** (`claude-agent/opus#medium` / `opus`, subagent): parallel hands-on worker for isolated TDD loops and
+    multi-unit refactors.
+  - **`explore`** (`claude-agent/haiku#low` / `haiku`, subagent): ultra-fast read-only codebase scout to locate files,
+    symbols, and call sites without polluting the main context window.
+  - **`verify`** (`opencode-go/kimi-k3.1-pro#high` or `fable`, subagent): mandatory read-only adversarial diff verifier
+    run before handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
+  - **`security`** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`, subagent): deep read-only security,
+    sandboxing, and untrusted-input vulnerability auditor.
 - **Multi-Lab Review Ensemble:** When running multi-dimension reviews in OpenCode, distribute dimensions across model
   families to eliminate monoculture blind spots:
   - Security: `claude-agent/claude-mythos-5-2#max`
@@ -83,8 +81,8 @@ guide, linter config or commit history), follow those where they differ from thi
   - Components (DRY) & Experience (UX/a11y): `claude-agent/opus#medium`
   - Docs (ADR / manual / roadmap consistency): `opencode-go/gemini-4-argon#high`
 - **Automatic Escalation, Verification & Rate-Limit Fallback Rule:** Never rely on the user to remember to switch
-  agents. Before implementing a multi-file, architectural, or subtle concurrency change, consult `architect` (or the
-  `Advisor` tool in Claude Code). Before reporting any code change as ready for handover, run `skeptic` over the
+  agents. Before implementing a multi-file, architectural, or subtle concurrency change, consult `plan` (or the
+  `Advisor` tool in Claude Code). Before reporting any code change as ready for handover, run `verify` over the
   `git diff` and include its verdict. If any `opencode-go/*` subagent fails with a rate-limit or quota error,
   immediately fall back to `claude-agent/fable#high` (or perform the check directly) so the workflow never stalls.
 
