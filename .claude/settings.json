@@ -32,6 +32,31 @@
     "claude-md-management@anthropic-plugin-directory": true,
     "rust-analyzer-lsp@claude-plugins-official": true
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-.}\"; [ ! -d \"$d/.agents/skills\" ] || { mkdir -p \"$d/.claude\" && [ -e \"$d/.claude/skills\" ] || ln -s ../.agents/skills \"$d/.claude/skills\"; }; [ ! -d \"$d/.agents/agents\" ] || { mkdir -p \"$d/.claude\" && [ -e \"$d/.claude/agents\" ] || ln -s ../.agents/agents \"$d/.claude/agents\"; }; [ ! -f \"$d/AGENTS.md\" ] || [ -f \"$d/CLAUDE.md\" ] || { mkdir -p \"$d/.claude\" && [ -e \"$d/.claude/CLAUDE.md\" ] || printf '@../AGENTS.md\\n' > \"$d/.claude/CLAUDE.md\"; } 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *.rs) rustfmt --quiet -- \"$f\" ;; esac 2>/dev/null || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
   "model": "opus",
   "effortLevel": "medium",
   "advisorModel": "fable",

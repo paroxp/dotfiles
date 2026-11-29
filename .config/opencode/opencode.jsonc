@@ -85,12 +85,100 @@
           "effect": "deny"
         }
       ]
+    },
+    "review-security": {
+      "mode": "subagent",
+      "model": "claude-agent/claude-mythos-5-2#max",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-reliability": {
+      "mode": "subagent",
+      "model": "claude-agent/fable#high",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-architecture": {
+      "mode": "subagent",
+      "model": "claude-agent/fable#high",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-tests": {
+      "mode": "subagent",
+      "model": "opencode-go/kimi-k3.1-pro#high",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-performance": {
+      "mode": "subagent",
+      "model": "opencode-go/grok-4.7#xhigh",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-components": {
+      "mode": "subagent",
+      "model": "claude-agent/opus#medium",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-experience": {
+      "mode": "subagent",
+      "model": "claude-agent/opus#medium",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review-docs": {
+      "mode": "subagent",
+      "model": "opencode-go/gemini-4-argon#high",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     }
   },
   "commands": {
     "radar": {
       "description": "Audit connected model catalogs against current agent assignments and recommend upgrades",
-      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants, and capabilities against the current agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json`, and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`build`, `plan`, `general`, `explore`, `verify`, `security`) is on the strongest/newest model for its job, (2) any newly added or upgraded models in the catalog, and (3) exact config diffs if an upgrade is recommended."
+      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants, and capabilities against the current agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json`, and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`build`, `plan`, `general`, `explore`, `verify`, `security`, and `review-*`) is on the strongest/newest model for its job, (2) any newly added or upgraded models in the catalog, and (3) exact config diffs if an upgrade is recommended."
     }
   }
 }
