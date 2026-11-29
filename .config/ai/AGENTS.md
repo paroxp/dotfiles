@@ -56,15 +56,16 @@ guide, linter config or commit history), follow those where they differ from thi
 
 - Keep project skills and agent prompts vendor-neutral in `.agents/skills/` and `.agents/prompts/` (or `.agents/agents/`),
   with `AGENTS.md` as the canonical entry point (`CLAUDE.md` should only contain `@AGENTS.md`).
-- Separate orchestration, execution, administration and adversarial verification across models where available:
+- Separate orchestration, execution, administration and adversarial verification across models where available.
+  Prefer rolling family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned point-release numbers so upgrades
+  apply automatically:
   - **Admin** (`opencode-go/gemini-4-argon#high`): roadmap triage, ADR cross-referencing, dependency PRs, CI log analysis.
-  - **Orchestrator** (`claude-agent/fable#max` / `claude-fable-5-2`): architecture, task decomposition, and final diff
-    judgment.
-  - **Executor** (`claude-agent/opus#medium` / `claude-opus-5-5`): hands-on implementation, TDD loops, and mechanical
-    refactors.
-  - **Skeptic** (`opencode-go/gpt-6-luna#high` or `claude-agent/claude-mythos-5-2#high`): read-only adversarial diff
-    auditor run before handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
-  - **Security Reviewer** (`claude-agent/claude-mythos-5-2#max`): deep security, sandboxing, and vulnerability analysis.
+  - **Orchestrator** (`claude-agent/fable#max` / `fable`): architecture, task decomposition, and final diff judgment.
+  - **Executor** (`claude-agent/opus#medium` / `opus`): hands-on implementation, TDD loops, and mechanical refactors.
+  - **Skeptic** (`opencode-go/gpt-6-luna#high` or `fable`): read-only adversarial diff auditor run before handover to
+    catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
+  - **Security Reviewer** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`): deep security, sandboxing, and
+    vulnerability analysis.
 
 ## Code
 
