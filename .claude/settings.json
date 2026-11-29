@@ -14,12 +14,24 @@
       "Edit(.config/**)",
       "Edit(crates/xtask/**)",
       "Edit(deny.toml)",
-      "Write(.githooks/**)",
-      "Write(tools/**)",
-      "Write(.cargo/**)",
-      "Write(.config/**)",
-      "Write(crates/xtask/**)",
-      "Write(deny.toml)"
+      "Edit(Cargo.toml)",
+      "Edit(clippy.toml)",
+      "Edit(rustfmt.toml)",
+      "Edit(.github/**)",
+      "Edit(~/.config/opencode/**)",
+      "Edit(~/.config/ai/**)",
+      "Edit(~/.claude/**)",
+      "Edit(.agents/**)",
+      "Edit(AGENTS.md)",
+      "Edit(CLAUDE.md)",
+      "Edit(.claude/**)",
+      "Edit(**/.opencode/**)",
+      "Edit(**/opencode.json*)"
+    ],
+    "deny": [
+      "Edit(target/gates/**)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git push *--no-verify*)"
     ]
   },
   "enabledPlugins": {
@@ -38,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=\"${CLAUDE_PROJECT_DIR:-.}\"; [ ! -d \"$d/.agents/skills\" ] || { mkdir -p \"$d/.claude\" && [ -e \"$d/.claude/skills\" ] || ln -s ../.agents/skills \"$d/.claude/skills\"; }; [ ! -d \"$d/.agents/agents\" ] || { mkdir -p \"$d/.claude\" && [ -e \"$d/.claude/agents\" ] || ln -s ../.agents/agents \"$d/.claude/agents\"; }; [ ! -f \"$d/AGENTS.md\" ] || [ -f \"$d/CLAUDE.md\" ] || { mkdir -p \"$d/.claude\" && [ -e \"$d/.claude/CLAUDE.md\" ] || printf '@../AGENTS.md\\n' > \"$d/.claude/CLAUDE.md\"; } 2>/dev/null || true",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-.}\"; x=$(git -C \"$d\" rev-parse --git-path info/exclude 2>/dev/null); case \"$x\" in /*) ;; ?*) x=\"$d/$x\" ;; esac; for k in skills agents; do [ ! -d \"$d/.agents/$k\" ] || [ -e \"$d/.claude/$k\" ] || { mkdir -p \"$d/.claude\" && ln -s \"../.agents/$k\" \"$d/.claude/$k\" && { [ -z \"$x\" ] || grep -qx \"/.claude/$k\" \"$x\" 2>/dev/null || echo \"/.claude/$k\" >> \"$x\"; }; }; done 2>/dev/null || true",
             "timeout": 10
           }
         ]
