@@ -58,16 +58,18 @@ guide, linter config or commit history), follow those where they differ from thi
   with `AGENTS.md` as the canonical entry point (`CLAUDE.md` should only contain `@AGENTS.md`).
 - Separate dispatching, architecture, execution, exploration, and adversarial verification across models. Prefer rolling
   family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned point-release numbers so upgrades apply automatically:
-  - **`orchestrator`** (`opencode-go/gemini-4-argon#high`, default primary agent): engineering manager, project admin,
-    and workflow router. Handles triage, ADRs, roadmap, Dependabot PRs, and CI log diagnosis directly. For coding tasks,
-    automatically routes through `architect` (when non-trivial) -> `executor` -> `skeptic` before reporting work done.
+  - **`orchestrator`** (`claude-agent/opus#medium`, default primary agent): daily coding driver and workflow router.
+    Handles direct tasks and single-file changes itself, and automatically routes non-trivial tasks through `architect`
+    (when multi-file or architectural) -> implementation -> `skeptic` before reporting work done.
   - **`architect`** (`claude-agent/fable#max` / `fable`): max-effort big brain for system design, concurrency/race
     diagnosis, multi-crate planning, and synthesizing complex reviews. Automatically consulted by `orchestrator` or
     `executor` whenever a task is non-trivial or hits a design wall.
-  - **`executor`** (`claude-agent/opus#medium` / `opus`): hands-on builder for TDD loops (`write failing test -> code ->
-    run gates`) and mechanical refactors.
-  - **`skeptic`** (`opencode-go/gpt-6-luna#high` or `fable`): mandatory read-only adversarial diff auditor run before
+  - **`executor`** (`claude-agent/opus#medium` / `opus`): hands-on subagent builder for parallel or isolated TDD loops
+    (`write failing test -> code -> run gates`) and mechanical refactors.
+  - **`skeptic`** (`opencode-go/kimi-k3.1-pro#high` or `fable`): mandatory read-only adversarial diff auditor run before
     handover to catch swallowed errors, unasserted coverage, scope reduction, and referee tampering.
+  - **`admin`** (`opencode-go/gemini-4-argon#high`): long-context specialist for roadmap triage, ADR cross-referencing,
+    Dependabot PRs, and large CI log analysis.
   - **`security`** (`claude-agent/claude-mythos-5-2#max` / `claude-mythos-5-2`): deep read-only security, sandboxing,
     and untrusted-input vulnerability auditor.
   - **`explore`** (`claude-agent/haiku#low` or built-in fast scout): ultra-fast read-only codebase search to locate
@@ -76,13 +78,15 @@ guide, linter config or commit history), follow those where they differ from thi
   families to eliminate monoculture blind spots:
   - Security: `claude-agent/claude-mythos-5-2#max`
   - Reliability & Architecture: `claude-agent/fable#high`
-  - Tests (anti-tautology / coverage audit): `opencode-go/gpt-6-luna#high`
+  - Tests (anti-tautology / coverage audit): `opencode-go/kimi-k3.1-pro#high`
   - Performance (hot paths / algorithmic complexity): `opencode-go/grok-4.7#xhigh`
   - Components (DRY) & Experience (UX/a11y): `claude-agent/opus#medium`
   - Docs (ADR / manual / roadmap consistency): `opencode-go/gemini-4-argon#high`
-- **Automatic Escalation & Verification Rule:** Never rely on the user to remember to switch agents. Before implementing
-  a multi-file, architectural, or subtle concurrency change, consult `architect` (or the `Advisor` tool in Claude Code).
-  Before reporting any code change as ready for handover, run `skeptic` over the `git diff` and include its verdict.
+- **Automatic Escalation, Verification & Rate-Limit Fallback Rule:** Never rely on the user to remember to switch
+  agents. Before implementing a multi-file, architectural, or subtle concurrency change, consult `architect` (or the
+  `Advisor` tool in Claude Code). Before reporting any code change as ready for handover, run `skeptic` over the
+  `git diff` and include its verdict. If any `opencode-go/*` subagent fails with a rate-limit or quota error,
+  immediately fall back to `claude-agent/fable#high` (or perform the check directly) so the workflow never stalls.
 
 ## Code
 
