@@ -28,11 +28,11 @@
     "claude-md-management@anthropic-plugin-directory": true,
     "rust-analyzer-lsp@claude-plugins-official": true
   },
-  "model": "claude-opus-5-5",
+  "model": "opus",
   "effortLevel": "medium",
   "advisorModel": "fable",
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-opus-5-5"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "opus"
   },
   "theme": "auto",
   "switchModelsOnFlag": true,

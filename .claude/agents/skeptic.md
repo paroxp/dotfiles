@@ -1,7 +1,7 @@
 ---
 name: skeptic
 description: Adversarial read-only diff auditor. Run before handover to inspect git diff for swallowed errors, unasserted coverage, logic in excluded files, silent scope reduction, and referee tampering.
-model: claude-fable-5-2
+model: fable
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -76,5 +76,11 @@
         }
       ]
     }
+  },
+  "commands": {
+    "radar": {
+      "description": "Audit connected model catalogs against current agent assignments and recommend upgrades",
+      "template": "Inspect the live model catalog across all connected providers using `tools.opencode.models({ limit: 100, all: true })` and read `~/.claude/cache/model-catalog/*.json` (and `masked-ids.json`). Compare the available models, their release dates, effort variants, and capabilities against the current agent assignments in `~/.config/opencode/opencode.jsonc`, `~/.claude/settings.json`, and `~/.config/ai/AGENTS.md`. Report: (1) whether each role (`admin`, `orchestrator`, `executor`, `skeptic`, `security`) is on the strongest/newest model for its job, (2) any newly added or upgraded models in the catalog, and (3) exact config diffs if an upgrade is recommended."
+    }
   }
 }
