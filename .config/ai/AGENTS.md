@@ -72,6 +72,14 @@ guide, linter config or commit history), follow those where they differ from thi
     and untrusted-input vulnerability auditor.
   - **`explore`** (`claude-agent/haiku#low` or built-in fast scout): ultra-fast read-only codebase search to locate
     files and symbols without polluting the main context window.
+- **Multi-Lab Review Ensemble:** When running multi-dimension reviews in OpenCode, distribute dimensions across model
+  families to eliminate monoculture blind spots:
+  - Security: `claude-agent/claude-mythos-5-2#max`
+  - Reliability & Architecture: `claude-agent/fable#high`
+  - Tests (anti-tautology / coverage audit): `opencode-go/gpt-6-luna#high`
+  - Performance (hot paths / algorithmic complexity): `opencode-go/grok-4.7#xhigh`
+  - Components (DRY) & Experience (UX/a11y): `claude-agent/opus#medium`
+  - Docs (ADR / manual / roadmap consistency): `opencode-go/gemini-4-argon#high`
 - **Automatic Escalation & Verification Rule:** Never rely on the user to remember to switch agents. Before implementing
   a multi-file, architectural, or subtle concurrency change, consult `architect` (or the `Advisor` tool in Claude Code).
   Before reporting any code change as ready for handover, run `skeptic` over the `git diff` and include its verdict.
