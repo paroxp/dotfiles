@@ -8,104 +8,75 @@
       "resource": "git push*",
       "effect": "ask"
     },
+    // Ask before an agent changes what agents may do: their permissions,
+    // hooks and global instructions. Gate and lint files are not asked
+    // for: verify lists every change to them at handover, and hooks and
+    // CI enforce them. Each path rule has a relative form for the
+    // checkout and an absolute form for worktrees outside it.
     {
       "action": "edit",
-      "resource": ".githooks/**",
+      "resource": "~/.config/opencode/*",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "tools/**",
+      "resource": "~/.config/ai/*",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": ".cargo/**",
+      "resource": "~/.claude/*",
+      "effect": "ask"
+    },
+    // Claude Code writes its own memory and plans here without asking.
+    {
+      "action": "edit",
+      "resource": "~/.claude/projects/*/memory/*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.claude/plans/*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "opencode.json*",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": ".config/**",
+      "resource": "*/opencode.json*",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "crates/xtask/**",
+      "resource": ".opencode/*",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "deny.toml",
+      "resource": "*/.opencode/*",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "Cargo.toml",
+      "resource": ".claude/settings*.json",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "clippy.toml",
+      "resource": "*/.claude/settings*.json",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "rustfmt.toml",
-      "effect": "ask"
+      "resource": "target/gates/*",
+      "effect": "deny"
     },
     {
       "action": "edit",
-      "resource": ".github/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.config/opencode/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.config/ai/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.claude/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".agents/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "AGENTS.md",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "CLAUDE.md",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".claude/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "**/.opencode/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "**/opencode.json*",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "target/gates/**",
+      "resource": "*/target/gates/*",
       "effect": "deny"
     }
   ],
