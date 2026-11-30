@@ -8,28 +8,13 @@
   "permissions": {
     "ask": [
       "Bash(git push:*)",
-      "Edit(.githooks/**)",
-      "Edit(tools/**)",
-      "Edit(.cargo/**)",
-      "Edit(.config/**)",
-      "Edit(crates/xtask/**)",
-      "Edit(deny.toml)",
-      "Edit(Cargo.toml)",
-      "Edit(clippy.toml)",
-      "Edit(rustfmt.toml)",
-      "Edit(.github/**)",
       "Edit(~/.config/opencode/**)",
       "Edit(~/.config/ai/**)",
-      "Edit(~/.claude/**)",
-      "Edit(.agents/**)",
-      "Edit(AGENTS.md)",
-      "Edit(CLAUDE.md)",
-      "Edit(.claude/**)",
       "Edit(**/.opencode/**)",
       "Edit(**/opencode.json*)"
     ],
     "deny": [
-      "Edit(target/gates/**)",
+      "Edit(**/target/gates/**)",
       "Bash(git commit *--no-verify*)",
       "Bash(git push *--no-verify*)"
     ]
