@@ -100,6 +100,10 @@ guide, linter config or commit history), follow those where they differ from thi
     is a `REFEREE` one, a change to a referee file, which the user decides on and which is not "fixed". Never
     tell `verify` what not to raise or that a finding is settled: answer a finding you dispute in the report to the
     user, who decides.
+  - A second `BLOCKING` verdict on the same change ends the fixing: there is no third round. Give `plan` both
+    reports (their session IDs; in Claude Code, the reports verbatim) and ask what the fixes keep missing, then tell
+    the user what was found, what was tried and what `plan` says, and leave that change as it is until the user
+    answers. Other work goes on.
   - If a subagent on an `openai/*` or `opencode-go/*` model fails to give a verdict of its own, whatever the cause (a
     rate limit or quota, a missing or expired key, an outage or a timeout), run the same subagent again on the next
     model in its chain: for `verify`, `opencode-go/kimi-k3.1-pro#high` and then `claude-agent/fable#high`; for any
