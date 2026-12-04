@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -I
 r"""How OpenCode's agents were used, in numbers.
 
     agent-usage                    everything OpenCode has recorded
     agent-usage --days 7           the last seven days
     agent-usage --since 2026-12-05 [--until 2026-12-12]
-    agent-usage --self-test        check the parts that only compute
+    agent-usage --self-test        run the checks written in this file
 
 For the time asked about it says who made the file edits and on which
 model, what each role spent and how long its prompts were, how each verify
@@ -14,7 +14,9 @@ It reads the session list and each session's export through the `opencode`
 command, in memory. It keeps numbers, tool names and the verdict and record
 lines of verify reports; nothing else of a transcript is kept or printed.
 
-Needs python3 and opencode on PATH. See ~/.github/README.md.
+Needs python3 and opencode on PATH. Python is started with -I, so that it
+takes its modules from the standard library alone and not from the
+directory this file is in. See ~/.github/README.md.
 """
 
 import argparse
@@ -396,18 +398,56 @@ def report(sessions, since, until):
         print(f"  {name:<22}{len(times):>3}, the last on {when(max(times))}")
 
 
+def self_test(check=doctest.testmod, dropped=None):
+    """Run every check in this file, say how many passed and give the exit
+    status: 1 if any failed, and 1 if they were not all there to be tried,
+    as they are not when Python is told to drop the docstrings most of them
+    are written in.
+
+    >>> self_test(lambda: (0, 7), dropped=False)
+    agent-usage: 7 of 7 checks passed
+    0
+    >>> self_test(lambda: (2, 7), dropped=False)
+    agent-usage: 5 of 7 checks passed
+    1
+    >>> self_test(lambda: (0, 0), dropped=False)
+    agent-usage: 0 of 0 checks passed: none was found, so nothing was checked
+    1
+    >>> self_test(lambda: (0, 1), dropped=True)
+    agent-usage: 1 of 1 checks passed: Python dropped the docstrings, and most of the checks with them
+    1
+    """
+    failed, tried = check()
+    if dropped is None:
+        dropped = self_test.__doc__ is None
+    missing = ("Python dropped the docstrings, and most of the checks with them" if dropped
+               else "" if tried else "none was found, so nothing was checked")
+    print(f"agent-usage: {tried - failed} of {tried} checks passed" + (f": {missing}" if missing else ""))
+    return 1 if failed or missing else 0
+
+
+# Checks that belong to no one function. The self-test runs these too.
+__test__ = {
+    "isolated": """
+    Python is started with -I, so that neither the directory this file is
+    in nor the environment can put a module in the place of a standard one:
+
+    >>> sys.flags.isolated
+    1
+    """,
+}
+
+
 def main():
     """Read what was asked for, gather the sessions and print the report."""
     asked = argparse.ArgumentParser(description="How OpenCode's agents were used, in numbers.")
     asked.add_argument("--days", type=int, help="only the last DAYS days")
     asked.add_argument("--since", type=day, metavar="YYYY-MM-DD", help="only from this day on")
     asked.add_argument("--until", type=day, metavar="YYYY-MM-DD", help="only before this day")
-    asked.add_argument("--self-test", action="store_true", help="check the parts that only compute, and stop")
+    asked.add_argument("--self-test", action="store_true", help="run the checks written in this file, and stop")
     asked = asked.parse_args()
     if asked.self_test:
-        failed, tried = doctest.testmod()
-        print(f"agent-usage: {tried - failed} of {tried} checks passed")
-        sys.exit(1 if failed else 0)
+        sys.exit(self_test())
     since = asked.since
     if asked.days is not None:
         since = int((datetime.datetime.now() - datetime.timedelta(days=asked.days)).timestamp() * 1000)
