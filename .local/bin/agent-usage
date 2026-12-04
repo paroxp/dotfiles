@@ -739,7 +739,7 @@ def exported(session, ask=opencode):
         return {"id": session, "failed": str(error)}
     except (ValueError, RecursionError):
         return {"id": session, "failed": "what opencode printed for it is not JSON"}
-    except Exception as error:  # pylint: disable=broad-exception-caught
+    except Exception as error:
         # A record of a shape nobody thought of must not end the report for
         # the others. It is said and counted as any other that is unread,
         # by the kind of error alone: the error's own words can hold what
