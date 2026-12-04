@@ -186,6 +186,19 @@ line lists at most twelve names and a table has at most thirty rows, with a
 count of the rest. What `opencode` says when it fails is shown in the same
 characters with its spaces, cut to 200. It needs `python3` and `opencode`.
 
+What the figures count:
+
+- An edit is a call of the `edit` or `write` tool that completed, or one
+  file that a completed `patch` or `apply_patch` changed. A call that failed
+  is not counted.
+- An agent is started by a completed call of `subagent` (or `task`, its
+  earlier name) that began a new session, and followed up by a completed
+  call that went into an existing session. The two are shown apart, for each
+  role and for what `build` started: how often a unit of work got a session
+  of its own is their proportion.
+- What a call of `execute` did is not in the records: the script it ran may
+  have edited files or started agents, and none of that is counted.
+
 A `verify` run is one verdict given, counted in the time it was given and on
 the model that gave it; a session that was followed up holds several. A
 verdict is a line that begins `VERDICT:`, in what `verify` itself wrote. A

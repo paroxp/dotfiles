@@ -10,6 +10,11 @@ For the time asked about it says who made the file edits and on which
 model, what each role spent and how long its prompts were, how each verify
 run ended and how many runs each change took, and which reviewers ran.
 
+An edit is a call of edit or write that completed, or a file that a
+completed patch changed. An agent is started by a completed call that began
+a new session, and followed up by one that went into an existing session.
+What a call of execute did inside it is not in the records.
+
 It reads the session list and each session's export through the `opencode`
 command, in memory. It keeps numbers, tool names and the verdict and record
 lines of verify reports, and prints numbers and names: of roles, of models,
@@ -47,7 +52,13 @@ from urllib.parse import quote
 # The roles were renamed on 29 November 2026. Sessions from before then are
 # counted under the names used since.
 ALIASES = {"orchestrator": "build", "architect": "plan", "executor": "general", "skeptic": "verify"}
-EDIT_TOOLS = {"edit", "write", "patch"}
+# The tools that change files, and how a patch names each file it changes;
+# the tool that starts an agent, under both names it has had, with where
+# each puts the agent's name.
+EDIT_TOOLS = {"edit", "write"}
+PATCH_TOOLS = {"patch", "apply_patch"}
+PATCHED = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.*)$", re.MULTILINE)
+START_TOOLS = {"subagent": "agent", "task": "subagent_type"}
 PAGE = 200
 # A list that never ends is given up on after this many pages, and a command
 # that never answers after this many seconds.
@@ -371,7 +382,8 @@ def digest(export):
 
     Each step of the model keeps its time, role, model, the tokens it read
     (cache reads, cache writes and fresh input) and wrote (output and
-    reasoning), how many files it edited and which agents it started. A
+    reasoning), how many edits it made and which agents it started and
+    which it followed up. A
     session keeps the runs of verify in it, each with its verdict and the
     record its report gives.
 
@@ -383,13 +395,30 @@ def digest(export):
     ...         {"type": "assistant", "agent": "skeptic", "time": {"created": 7},
     ...          "model": {"providerID": "openai", "id": "gpt-6.2-sol", "variant": "high"},
     ...          "tokens": {"input": 1, "output": 2, "reasoning": 3, "cache": {"read": 10, "write": 4}},
-    ...          "content": [{"type": "tool", "name": "edit"}, {"type": "tool", "name": "shell"},
-    ...                      {"type": "tool", "name": "subagent", "state": {"input": {"agent": "plan"}}},
+    ...          "content": [a_call("edit"), a_call("shell"), a_call("subagent", agent="plan"),
     ...                      {"type": "text", "text": "base=aaaaaaaaaa head=bbbbbbbbbb files=2\nVERDICT: BLOCKING (1)"}]}]})
     >>> kept["id"], kept["role"], kept["parent"], kept["where"]
     ('ses_1', 'verify', 'ses_0', 'desktop')
     >>> kept["runs"]
     [{'t': 7, 'model': 'openai/gpt-6.2-sol#high', 'verdict': 'BLOCKING (1)', 'record': ('aaaaaaaa', 'bbbbbbbb', 2)}]
+
+    An edit is a call of edit or write that completed, and each file that a
+    completed patch names, once. An agent is started by a completed call
+    that names no session, under either name the tool has had, and followed
+    up by one that names the session to go on in. A call that failed
+    edited nothing and started nobody:
+
+    >>> patch = ("*** Begin Patch\n*** Update File: /w/a.rs\n@@\n-x\n+y\n*** Add File: /w/b.rs\n+z\n"
+    ...          "*** Update File: /w/a.rs\n@@\n-p\n+q\n*** Delete File: /w/c.rs\n*** End Patch")
+    >>> counted = digest(an_export("build", a_step("build",
+    ...     a_call("edit"), a_call("edit", "error"), a_call("edit", "error"), a_call("write"), a_call("write", "running"),
+    ...     a_call("shell"), a_call("patch", patchText=patch), a_call("apply_patch", patchText=patch), a_call("patch", "error", patchText=patch),
+    ...     a_call("patch", patchText=["not text"]), {"type": "tool", "name": "edit"},
+    ...     a_call("subagent", agent="general"), a_call("subagent", agent="general", sessionID="ses_9"),
+    ...     a_call("subagent", "error", agent="general"), a_call("subagent", "error", agent="general", sessionID="ses_9"),
+    ...     a_call("subagent", agent="skeptic", sessionID="ses_8"), a_call("task", subagent_type="explore")))["json"])["steps"][0]
+    >>> counted["edits"], counted["started"], counted.get("followed")
+    (8, ['general', 'explore'], ['general', 'verify'])
 
     A run of verify is one verdict given, and a session followed up gives
     several. Each is kept with the time and model of its step and with the
@@ -425,7 +454,7 @@ def digest(export):
 
     >>> odd = digest({"info": {"id": "ses_3", "agent": "build", "location": {"directory": "/tmp/a\x1b[1mb"}},
     ...               "messages": [{"type": "assistant", "content": [
-    ...                   {"type": "tool", "name": "subagent", "state": {"input": {"agent": "x\x1b[2J"}}}]}]})
+    ...                   {"type": "tool", "name": "subagent", "state": {"status": "completed", "input": {"agent": "x\x1b[2J"}}}]}]})
     >>> odd["where"], odd["steps"][0]["started"]
     ('a??1mb', ['x??2J'])
     """
@@ -445,9 +474,18 @@ def digest(export):
             (tokens.get("input"), cache.get("read"), cache.get("write")), (tokens.get("output"), tokens.get("reasoning"))))
         parts = [held(part, dict, "a part of a message is")
                  for part in held(message.get("content"), list, "the content of a message is")]
-        tools = [part for part in parts if part.get("type") == "tool"]
-        given = [held(held(tool.get("state"), dict, "the state of a tool call is").get("input"), dict,
-                      "what a tool call was given is") for tool in tools]
+        edits, started, followed = 0, [], []
+        for tool in (part for part in parts if part.get("type") == "tool"):
+            name, state = tool.get("name"), held(tool.get("state"), dict, "the state of a tool call is")
+            given = held(state.get("input"), dict, "what a tool call was given is")
+            # A call that failed changed nothing, and one that never ended
+            # is not known to have.
+            if not isinstance(name, str) or state.get("status") != "completed":
+                continue
+            patch = given.get("patchText") if name in PATCH_TOOLS else None
+            edits += (name in EDIT_TOOLS) + len(set(PATCHED.findall(patch if isinstance(patch, str) else "")))
+            if name in START_TOOLS:
+                (followed if given.get("sessionID") else started).append(role(given.get(START_TOOLS[name])))
         said = [part.get("text") or "" for part in parts if part.get("type") == "text"]
         if not all(isinstance(text, str) for text in said):
             raise Failed("a text is not text")
@@ -457,8 +495,9 @@ def digest(export):
             "model": model_of(message.get("model")),
             "read": read,
             "wrote": wrote,
-            "edits": sum(1 for tool in tools if isinstance(tool.get("name"), str) and tool["name"] in EDIT_TOOLS),
-            "started": [role(what.get("agent")) for tool, what in zip(tools, given) if tool.get("name") == "subagent"],
+            "edits": edits,
+            "started": started,
+            "followed": followed,
         })
         # Only verify's own words are searched: another role quotes verdicts
         # and bases too, and they are not its to give.
@@ -753,10 +792,14 @@ def report(sessions, since, until, places=None):
     print(f"{when(min(step['t'] for step in steps))} to {when(max(step['t'] for step in steps))}: "
           f"{len(sessions)} sessions, {len(steps)} steps\n")
 
-    print("Roles: sessions, steps, files edited, agents started, millions of tokens written (output and\n"
+    print("Roles: sessions, steps, edits (calls of edit and write that completed, and each file a completed\n"
+          "patch changed), agents started (completed calls that began a new session) and followed up\n"
+          "(completed calls that went into an existing one), millions of tokens written (output and\n"
           "reasoning) and read (cache reads, cache writes and fresh input), and the size of one step's\n"
-          "prompt in thousands of tokens, at the middle and at nine steps in ten\n")
-    print(f"  {'role':<20}{'sessions':>9}{'steps':>8}{'edits':>7}{'started':>9}{'wrote':>8}{'read':>8}{'middle':>8}{'9 in 10':>9}")
+          "prompt in thousands of tokens, at the middle and at nine steps in ten. What a call of execute\n"
+          "did inside it is not in the records, and is in none of these\n")
+    print(f"  {'role':<20}{'sessions':>9}{'steps':>8}{'edits':>7}{'started':>9}{'followed':>10}{'wrote':>8}{'read':>8}"
+          f"{'middle':>8}{'9 in 10':>9}")
     by_role = defaultdict(list)
     for step in steps:
         by_role[step["role"]].append(step)
@@ -764,19 +807,22 @@ def report(sessions, since, until, places=None):
     for name, own in rows(sorted(by_role.items(), key=lambda pair: -sum(step["read"] for step in pair[1])), "roles"):
         sizes = [step["read"] for step in own if step["read"]]
         print(f"  {name:<20}{held[name]:>9}{len(own):>8}{sum(step['edits'] for step in own):>7}"
-              f"{sum(len(step['started']) for step in own):>9}{sum(step['wrote'] for step in own) / 1e6:>8.2f}"
+              f"{sum(len(step['started']) for step in own):>9}{sum(len(step['followed']) for step in own):>10}"
+              f"{sum(step['wrote'] for step in own) / 1e6:>8.2f}"
               f"{sum(sizes) / 1e6:>8.0f}{quantile(sizes, 5, 10) / 1e3:>8.0f}{quantile(sizes, 9, 10) / 1e3:>9.0f}")
 
-    edits_by_role, edits_by_model, started = Counter(), Counter(), Counter()
+    edits_by_role, edits_by_model, started, followed = Counter(), Counter(), Counter(), Counter()
     for step in steps:
         edits_by_role[step["role"]] += step["edits"]
         edits_by_model[step["model"]] += step["edits"]
         if step["role"] == "build":
             started.update(step["started"])
-    print("\nWho edited the files")
+            followed.update(step["followed"])
+    print("\nWho made the edits")
     print("  by role:  " + (shares(+edits_by_role) or "nobody"))
     print("  by model: " + (shares(+edits_by_model) or "nobody"))
-    print("  build started: " + (some([f"{name} {count}" for name, count in started.most_common()]) or "nothing"))
+    print("  build started: " + (some([f"{name} {started[name]} (followed up {followed[name]})"
+                                        for name, _ in (started + followed).most_common()]) or "nothing"))
 
     runs = [dict(run, parent=session["parent"]) for session in sessions if session["parent"] for run in session["runs"]]
     print(f"\nVerify: {len(runs)} runs asked for by a working session. A run is one verdict given, or a session of\n"
@@ -969,8 +1015,8 @@ __test__ = {
     >>> status, out, err = tried([], {"ses_1": an_export("build", *(
     ...     a_step("build", a_call("subagent", agent=name), a_call("edit"), model=f"lab/{name}") for name in names))})
     >>> started = [line for line in out.splitlines() if "started:" in line]
-    >>> len(started), len(started[0]), started[0][:60], started[0][-28:]
-    (1, 166, '  build started: agent-0 1, agent-1 1, agent-2 1, agent-3 1,', ' agent-11 1 and 4 more names')
+    >>> len(started), len(started[0]), started[0][:60], started[0][-44:]
+    (1, 358, '  build started: agent-0 1 (followed up 0), agent-1 1 (follo', ' agent-11 1 (followed up 0) and 4 more names')
     >>> by_model = [line for line in out.splitlines() if "by model:" in line]
     >>> len(by_model), len(by_model[0]), by_model[0][-39:]
     (1, 269, '), lab/agent-11 1 (6%) and 4 more names')
@@ -1037,6 +1083,26 @@ __test__ = {
         12-03 12:00  desk         base 9d42d21f  C ?
       1 changes: the first run blocked 0 (0%); 1 reached a verdict that did not block, at the middle after 1 runs and at most 1; 0 had not by their last run
     """,
+    "starts and follow-ups": r"""
+    Whether build gives a unit of work a new session or goes on in an old
+    one is what the report is to show, so the two are counted apart, for
+    each role and by the name of what build started:
+
+    >>> status, out, err = tried([], {"ses_1": an_export("build",
+    ...     a_step("build", a_call("subagent", agent="general"), a_call("edit"), a_call("edit", "error")),
+    ...     a_step("build", a_call("subagent", agent="general", sessionID="ses_2"), a_call("subagent", agent="verify")),
+    ...     a_step("build", a_call("subagent", agent="general", sessionID="ses_2"), a_call("subagent", "error", agent="plan")),
+    ...     a_step("general", a_call("subagent", agent="explore"), a_call("write")))})
+    >>> print("\n".join(line for line in out.splitlines() if line.startswith(("  role", "  build", "  general", "Who", "  by role"))))
+      role                 sessions   steps  edits  started  followed   wrote    read  middle  9 in 10
+      build                       1       3      1        2         2    0.00       0       1        1
+      general                     0       1      1        1         0    0.00       0       1        1
+    Who made the edits
+      by role:  build 1 (50%), general 1 (50%)
+      build started: general 1 (followed up 2), verify 1 (followed up 0)
+    >>> "Roles: sessions, steps, edits (calls of edit and write that completed, and each file a completed" in out
+    True
+    """,
     "records that cannot be read": r"""
     A record is input from outside. One that cannot be read is listed with
     its ID and why, the others are counted, and the exit status is 1. A
@@ -1083,7 +1149,7 @@ __test__ = {
     >>> status, out.splitlines()[0]
     (1, '2026-12-01 to 2026-12-01: 3 sessions, 3 steps')
     >>> [line for line in out.splitlines() if line.startswith(("  ?", "  build started"))]
-    ['  ?                           0       1      0        2    0.00       0       1        1', '  build started: nothing']
+    ['  ?                           0       1      0        2         0    0.00       0       1        1', '  build started: nothing']
 
     The rest, with the time that a session's record may take:
 
