@@ -176,12 +176,20 @@ def verdict_of(text):
     True
     >>> verdict_of("## VERDICT: NOTES ONLY\n\nIt is not that there was NOTHING TO VERIFY.")
     'NOTES ONLY'
+
+    A verdict is kept until the report is printed, so no more of it is kept
+    than its first 200 characters, however long verify made the line:
+
+    >>> long = verdict_of("VERDICT: BLOCKING (3); " + "and more " * 5000)
+    >>> len(long), long[:22], mark(long)
+    (200, 'BLOCKING (3); and more', 'B3')
     """
     found = None
     for line in (text or "").splitlines():
         line = line.strip(MARKUP)
         if line.startswith("VERDICT:"):
-            found = line[len("VERDICT:"):].strip(MARKUP)
+            # The line can be of any length, and every run's is held at once.
+            found = line[len("VERDICT:"):].strip(MARKUP)[:SAID]
         elif line == "NOTHING TO VERIFY" and not found:
             found = line
     return found or None
