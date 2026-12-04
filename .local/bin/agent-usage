@@ -39,6 +39,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
@@ -65,8 +66,17 @@ NAME = 40
 SAID = 200
 LISTED = 12
 ROWS = 30
-VERDICT = re.compile(r"VERDICT:\s*([^\n]*)")
-RECORD = re.compile(r"base=([0-9A-Za-z]+)\S*\s+head=([0-9A-Za-z]+)\S*\s+files=(\d+)")
+# For the check that a long text is read in good time: its length and the
+# seconds allowed. The pattern this replaced would have taken hours.
+SIZE = 2_000_000
+LIMIT = 10
+# The three words of a verify report's record line. Each is looked for in one
+# word of one line, never across a text: a pattern over the whole of a text
+# took minutes over a long one that held no record.
+BASE = re.compile(r"base=([0-9A-Za-z]+)")
+HEAD = re.compile(r"head=([0-9A-Za-z]+)")
+FILES = re.compile(r"files=([0-9]{1,9})(?![0-9])")
+MARKUP = "*`#_. \t"
 MARKS = {"notes": "N", "clean": "C", "nothing": "0", "unknown": "?"}
 
 
@@ -132,7 +142,9 @@ def role(agent):
 
 
 def verdict_of(text):
-    r"""The last verdict a verify report gives, without its markup.
+    r"""The last verdict a verify report gives, without its markup: what
+    follows VERDICT: on a line that begins with it, or NOTHING TO VERIFY
+    where a line says that and no more.
 
     >>> verdict_of("base=1 head=2 files=3\n**VERDICT: BLOCKING (2); REFEREE (1 files changed, for the user)**")
     'BLOCKING (2); REFEREE (1 files changed, for the user)'
@@ -142,11 +154,25 @@ def verdict_of(text):
     'NOTHING TO VERIFY'
     >>> verdict_of("it reads well") is None
     True
+
+    A verdict is a line of its own. One spoken of in passing, or quoted from
+    another report, is not this report's:
+
+    >>> verdict_of("- Finding 2: fixed. A `NOTHING TO VERIFY` here would have hidden it.") is None
+    True
+    >>> verdict_of("The earlier run said VERDICT: CLEAN, which was wrong.\n> VERDICT: CLEAN") is None
+    True
+    >>> verdict_of("## VERDICT: NOTES ONLY\n\nIt is not that there was NOTHING TO VERIFY.")
+    'NOTES ONLY'
     """
-    found = VERDICT.findall(text or "")
-    if found:
-        return found[-1].strip().strip("*`. ").strip()
-    return "NOTHING TO VERIFY" if "NOTHING TO VERIFY" in (text or "") else None
+    found = None
+    for line in (text or "").splitlines():
+        line = line.strip(MARKUP)
+        if line.startswith("VERDICT:"):
+            found = line[len("VERDICT:"):].strip(MARKUP)
+        elif line == "NOTHING TO VERIFY" and not found:
+            found = line
+    return found or None
 
 
 def outcome(verdict):
@@ -201,7 +227,9 @@ def mark(verdict):
 
 
 def record_of(text):
-    r"""The base, the head and the number of files a verify report says it read.
+    r"""The base, the head and the number of files a verify report says it
+    read: the first line that has base= and head= in two words together and
+    files= in a later one.
 
     >>> record_of("`base=79571e56aa head=f6d2d25fbb files=11`\nfindings follow")
     ('79571e56', 'f6d2d25f', 11)
@@ -209,9 +237,36 @@ def record_of(text):
     ('5fe480c8', '67ea055a', 4)
     >>> record_of("it names no base") is None
     True
+
+    The line has had more put in it since, between the head and the files:
+
+    >>> record_of("base=79571e56aa head=f6d2d25fbb tree=0123456789 mode=recheck of ses_1 files=11 untracked=not-read")
+    ('79571e56', 'f6d2d25f', 11)
+    >>> record_of("as it was asked: base=9d42d21\nhead=f6d2d25 files=1\nfiles=2") is None
+    True
+
+    A number of files no report could mean is not read as one, and text of
+    any length is read in a time that grows only as its length does:
+
+    >>> record_of("base=79571e56 head=f6d2d25f files=" + "7" * 5000) is None
+    True
+    >>> started = time.monotonic()
+    >>> [record_of(text) for text in ("base=" + "a" * SIZE, "base=a," * (SIZE // 7), "base=a head=b " * (SIZE // 14))]
+    [None, None, None]
+    >>> time.monotonic() - started < LIMIT
+    True
     """
-    found = RECORD.search((text or "").replace("`", ""))
-    return (found.group(1)[:8], found.group(2)[:8], int(found.group(3))) if found else None
+    for line in (text or "").replace("`", "").splitlines():
+        words = line.split() if "base=" in line else []
+        for at, word in enumerate(words[:-2]):
+            base, head = BASE.search(word), HEAD.match(words[at + 1])
+            if base and head:
+                files = next(filter(None, map(FILES.match, words[at + 2:])), None)
+                if files:
+                    return base.group(1)[:8], head.group(1)[:8], int(files.group(1))
+                # No later pair on this line has a files= that this one lacks.
+                break
+    return None
 
 
 def quantile(values, part, parts):
@@ -298,13 +353,27 @@ def number(value, what, most):
     return int(value)
 
 
+def place(location):
+    r"""The folder a session worked in, by the last part of its name, as the
+    session's record or the list of sessions gives it.
+
+    >>> place({"directory": "/work/desktop"}), place({"directory": "/work/desktop/"}), place({"directory": "/"})
+    ('desktop', 'desktop', '/')
+    >>> place(None), place({}), place("/work"), place({"directory": ["/work"]}), place({"directory": "/tmp/a\x1b[1mb"})
+    ('?', '?', '?', '?', 'a??1mb')
+    """
+    directory = location.get("directory") if isinstance(location, dict) else None
+    return shown(directory.rstrip("/").rsplit("/", 1)[-1] or "/") if isinstance(directory, str) and directory else "?"
+
+
 def digest(export):
     r"""What is kept of one exported session.
 
     Each step of the model keeps its time, role, model, the tokens it read
     (cache reads, cache writes and fresh input) and wrote (output and
     reasoning), how many files it edited and which agents it started. A
-    session keeps the last verdict and the first record its reports give.
+    session keeps the runs of verify in it, each with its verdict and the
+    record its report gives.
 
     >>> kept = digest({
     ...     "info": {"id": "ses_1", "agent": "skeptic", "parentID": "ses_0", "time": {"created": 5},
@@ -317,8 +386,34 @@ def digest(export):
     ...          "content": [{"type": "tool", "name": "edit"}, {"type": "tool", "name": "shell"},
     ...                      {"type": "tool", "name": "subagent", "state": {"input": {"agent": "plan"}}},
     ...                      {"type": "text", "text": "base=aaaaaaaaaa head=bbbbbbbbbb files=2\nVERDICT: BLOCKING (1)"}]}]})
-    >>> kept["id"], kept["role"], kept["parent"], kept["where"], kept["verdict"], kept["record"]
-    ('ses_1', 'verify', 'ses_0', 'desktop', 'BLOCKING (1)', ('aaaaaaaa', 'bbbbbbbb', 2))
+    >>> kept["id"], kept["role"], kept["parent"], kept["where"]
+    ('ses_1', 'verify', 'ses_0', 'desktop')
+    >>> kept["runs"]
+    [{'t': 7, 'model': 'openai/gpt-6.2-sol#high', 'verdict': 'BLOCKING (1)', 'record': ('aaaaaaaa', 'bbbbbbbb', 2)}]
+
+    A run of verify is one verdict given, and a session followed up gives
+    several. Each is kept with the time and model of its step and with the
+    record of its own text, or else the last one before it. What comes
+    after a verdict does not take it away, and what any other role says of
+    a verdict or a base is not read at all:
+
+    >>> def runs(*steps):
+    ...     return [(run["t"] % 1000, run["model"][:3], run["verdict"], run["record"] and run["record"][0])
+    ...             for run in digest(an_export("verify", *steps)["json"])["runs"]]
+    >>> runs(a_step("verify", "base=aaaaaaa1 head=b files=2", "findings", "VERDICT: BLOCKING (2)", "PS: see the notes", model="one/m"),
+    ...      a_step("verify", "reading again"),
+    ...      a_step("build", "base=ccccccc3 head=d files=1\nVERDICT: BLOCKING (9)", model="not/verify"),
+    ...      a_step("skeptic", "it is fixed\n**VERDICT: CLEAN**", "and a postscript", model="two/m"),
+    ...      a_step("verify", "base=eeeeeee5 head=f files=3\nVERDICT: NOTES ONLY", model="six/m"))
+    [(0, 'one', 'BLOCKING (2)', 'aaaaaaa1'), (0, 'two', 'CLEAN', 'aaaaaaa1'), (0, 'six', 'NOTES ONLY', 'eeeeeee5')]
+
+    A session in which verify worked and gave no verdict is one run with
+    none, as of its last step. Where it did not work there is no run:
+
+    >>> runs(a_step("verify", "base=aaaaaaa1 head=b files=2", model="one/m"), a_step("verify", "it stopped here", model="two/m"))
+    [(0, 'two', None, 'aaaaaaa1')]
+    >>> runs(a_step("build", "VERDICT: CLEAN"))
+    []
     >>> step = kept["steps"][0]
     >>> step["t"], step["role"], step["model"], step["read"], step["wrote"], step["edits"], step["started"]
     (7, 'verify', 'openai/gpt-6.2-sol#high', 15, 5, 1, ['plan'])
@@ -336,10 +431,10 @@ def digest(export):
     """
     info = held(held(export, dict, "the record is").get("info"), dict, "its info is")
     created = number(held(info.get("time"), dict, "its time is").get("created"), "a time", LATEST)
-    parent, directory = info.get("parentID"), held(info.get("location"), dict, "its place is").get("directory")
+    parent = info.get("parentID")
     if not isinstance(parent, (str, type(None))):
         raise Failed("the ID of its parent is not text")
-    steps, texts = [], []
+    steps, runs, record = [], [], None
     for message in held(export.get("messages"), list, "its messages are"):
         message = held(message, dict, "a message is")
         if message.get("type") != "assistant":
@@ -356,7 +451,6 @@ def digest(export):
         said = [part.get("text") or "" for part in parts if part.get("type") == "text"]
         if not all(isinstance(text, str) for text in said):
             raise Failed("a text is not text")
-        texts += said
         steps.append({
             "t": number(held(message.get("time"), dict, "the time of a step is").get("created"), "a time", LATEST) or created,
             "role": role(message.get("agent") or info.get("agent")),
@@ -366,17 +460,36 @@ def digest(export):
             "edits": sum(1 for tool in tools if isinstance(tool.get("name"), str) and tool["name"] in EDIT_TOOLS),
             "started": [role(what.get("agent")) for tool, what in zip(tools, given) if tool.get("name") == "subagent"],
         })
-    records = [found for found in map(record_of, texts) if found]
+        # Only verify's own words are searched: another role quotes verdicts
+        # and bases too, and they are not its to give.
+        for text in said if steps[-1]["role"] == "verify" else []:
+            record, verdict = record_of(text) or record, verdict_of(text)
+            if verdict:
+                runs.append({"t": steps[-1]["t"], "model": steps[-1]["model"], "verdict": verdict, "record": record})
+    silent = [step for step in steps if step["role"] == "verify"][-1:] if not runs else []
+    runs += [{"t": step["t"], "model": step["model"], "verdict": None, "record": record} for step in silent]
     return {
         "id": info.get("id"),
         "role": role(info.get("agent")),
         "parent": parent,
         "created": created,
-        "where": shown((directory or "?").rstrip("/").rsplit("/", 1)[-1] or "/") if isinstance(directory, str) else "?",
+        "where": place(info.get("location")),
         "steps": steps,
-        "verdict": verdict_of(texts[-1]) if texts else None,
-        "record": records[0] if records else None,
+        "runs": runs,
     }
+
+
+def same(one, other):
+    """Whether two bases as reports wrote them are one: the same name, or
+    seven or more of a commit's digits and a longer run that begins so.
+
+    >>> same("main", "main"), same("9d42d21", "9d42d21f"), same("9d42d21f", "9d42d21")
+    (True, True, True)
+    >>> same("9d42d2", "9d42d21"), same("9d42d21f", "9d42d21e"), same("mainlin", "mainline")
+    (False, False, False)
+    """
+    short, long = sorted((one, other), key=len)
+    return one == other or (len(short) >= 7 and long.startswith(short) and all(digit in "0123456789abcdef" for digit in long))
 
 
 def changes(runs):
@@ -385,21 +498,36 @@ def changes(runs):
     stands alone, as nothing says which change it read.
 
     >>> runs = [
-    ...     {"parent": "a", "created": 2, "record": ("b1", "h2", 1), "verdict": "NOTES ONLY"},
-    ...     {"parent": "a", "created": 1, "record": ("b1", "h1", 1), "verdict": "BLOCKING (2)"},
-    ...     {"parent": "a", "created": 3, "record": ("b2", "h3", 1), "verdict": "BLOCKING (1)"},
-    ...     {"parent": "z", "created": 4, "record": None, "verdict": "CLEAN"},
-    ...     {"parent": "z", "created": 5, "record": None, "verdict": "FAIL"}]
+    ...     {"parent": "a", "t": 2, "record": ("b1", "h2", 1), "verdict": "NOTES ONLY"},
+    ...     {"parent": "a", "t": 1, "record": ("b1", "h1", 1), "verdict": "BLOCKING (2)"},
+    ...     {"parent": "a", "t": 3, "record": ("b2", "h3", 1), "verdict": "BLOCKING (1)"},
+    ...     {"parent": "z", "t": 4, "record": None, "verdict": "CLEAN"},
+    ...     {"parent": "z", "t": 5, "record": None, "verdict": "FAIL"}]
     >>> [(change["base"], change["marks"]) for change in changes(runs)]
     [('b1', ['B2', 'N']), ('b2', ['B1']), (None, ['C']), (None, ['B'])]
+
+    One commit is one base, however much of its name a report wrote: a
+    name of seven or more of a commit's digits is the same base as a longer
+    one that begins with it. Another session's is another change:
+
+    >>> runs = [{"parent": parent, "t": t, "record": (base, "h", 1), "verdict": verdict} for t, (parent, base, verdict) in enumerate((
+    ...     ("a", "9d42d21", "BLOCKING (1)"), ("a", "9d42d21f", "CLEAN"), ("a", "9d42d2", "FAIL"), ("a", "9d42d21e", "CLEAN"),
+    ...     ("z", "9d42d21f", "NOTES ONLY"), ("a", "mainlin", "FAIL"), ("a", "mainline", "CLEAN")))]
+    >>> [(change["base"], change["first"]["parent"], change["marks"]) for change in changes(runs)]
+    [('9d42d21', 'a', ['B1', 'C', 'C']), ('9d42d2', 'a', ['B']), ('9d42d21f', 'z', ['N']), ('mainlin', 'a', ['B']), ('mainline', 'a', ['C'])]
     """
-    together = {}
-    for run in sorted(runs, key=lambda run: run["created"]):
+    together, near = [], defaultdict(list)
+    for run in sorted(runs, key=lambda run: run["t"]):
         base = run["record"][0] if run["record"] else None
-        key = (run["parent"], base) if base else (run["parent"], None, run["created"])
-        change = together.setdefault(key, {"base": base, "first": run, "marks": []})
+        # Bases that can be one commit begin with the same seven digits.
+        nearby = near[run["parent"], base[:7]] if base else []
+        change = next((change for change in nearby if same(change["base"], base)), None)
+        if not change:
+            change = {"base": base, "first": run, "marks": []}
+            together.append(change)
+            nearby.append(change)
         change["marks"].append(mark(run["verdict"]))
-    return list(together.values())
+    return together
 
 
 def rounds(marks):
@@ -606,11 +734,17 @@ def rows(ranked, what):
         print(f"  and {len(ranked) - ROWS} more {what}")
 
 
-def report(sessions, since, until):
-    """Print what the sessions' steps between two times come to."""
+def report(sessions, since, until, places=None):
+    """Print what the sessions' steps and verify's runs between two times
+    come to. The places are where each session of the list worked."""
+    # Where a session worked is asked of the list as well as of the records
+    # read: one that asked for a verify run may have made no step of its
+    # own in the time asked about, and then its record was not read.
+    where = dict(places or {}, **{session["id"]: session["where"] for session in sessions})
     for session in sessions:
-        session["steps"] = [step for step in session["steps"]
-                            if (since is None or step["t"] >= since) and (until is None or step["t"] < until)]
+        for kind in ("steps", "runs"):
+            session[kind] = [made for made in session[kind]
+                             if (since is None or made["t"] >= since) and (until is None or made["t"] < until)]
     sessions = [session for session in sessions if session["steps"]]
     steps = [step for session in sessions for step in session["steps"]]
     if not steps:
@@ -644,22 +778,22 @@ def report(sessions, since, until):
     print("  by model: " + (shares(+edits_by_model) or "nobody"))
     print("  build started: " + (some([f"{name} {count}" for name, count in started.most_common()]) or "nothing"))
 
-    runs = [session for session in sessions if session["role"] == "verify" and session["parent"]]
-    print(f"\nVerify: {len(runs)} runs started by a working session")
+    runs = [dict(run, parent=session["parent"]) for session in sessions if session["parent"] for run in session["runs"]]
+    print(f"\nVerify: {len(runs)} runs asked for by a working session. A run is one verdict given, or a session of\n"
+          "verify's that gave none")
     by_model = defaultdict(Counter)
     for run in runs:
-        by_model[run["steps"][0]["model"]][outcome(run["verdict"])] += 1
+        by_model[run["model"]][outcome(run["verdict"])] += 1
     for name, ended in rows(sorted(by_model.items(), key=lambda pair: -sum(pair[1].values())), "models"):
-        print(f"  {name:<34}{sum(ended.values()):>4} runs: "
+        print(f"  {name:<42}{sum(ended.values()):>4} runs: "
               + ", ".join(f"{kind} {ended[kind]}" for kind in ("blocking", "notes", "clean", "nothing", "unknown") if ended[kind]))
     known = [change for change in changes(runs) if change["base"]]
     if known:
-        where = {session["id"]: session["where"] for session in sessions}
         print("  Each change with its runs in order (B and how many findings block, N notes only, C clean,\n"
               "  0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:")
         for change in known:
             first = change["first"]
-            print(f"    {when(first['created'], '%m-%d %H:%M')}  {where.get(first['parent'], '?'):<12} base {change['base']}  {' '.join(change['marks'])}")
+            print(f"    {when(first['t'], '%m-%d %H:%M')}  {where.get(first['parent'], '?'):<12} base {change['base']}  {' '.join(change['marks'])}")
         took = [rounds(change["marks"]) for change in known]
         blocked_first = sum(1 for change in known if change["marks"][0].startswith("B"))
         reached = [number for number in took if number]
@@ -753,7 +887,7 @@ def an_export(agent, *steps, parent=None, where="/work/desk"):
     times = [made["time"]["created"] for made in steps]
     info = {"agent": agent, "location": {"directory": where}, "time": {"created": min(times)}}
     return {"json": {"info": dict(info, parentID=parent) if parent else info, "messages": list(steps)},
-            "listed": {"time": {"created": min(times), "updated": max(times)}}}
+            "listed": {"time": {"created": min(times), "updated": max(times)}, "location": {"directory": where}}}
 
 
 def self_test(check=doctest.testmod, dropped=None):
@@ -858,6 +992,51 @@ __test__ = {
     >>> [sum(1 for line in lines if line.startswith(start)) for start in ("  review-", "  lab/model-")]
     [59, 30]
     """,
+    "verify runs in the time asked about": r"""
+    A change that blocked on the first and passed on a follow-up into the
+    same session, two days later, and one more run that gave no verdict:
+
+    >>> asked = an_export("verify",
+    ...     a_step("verify", "base=9d42d21 head=aaaaaaa files=3\nVERDICT: BLOCKING (2)", at="2026-12-01 12:00", model="lab/first"),
+    ...     a_step("verify", "base=9d42d21f00 head=bbbbbbb files=3\nVERDICT: CLEAN", at="2026-12-03 12:00", model="lab/second"),
+    ...     parent="ses_work")
+    >>> sessions = {"ses_work": an_export("build", a_step("build", at="2026-11-30 12:00"), where="/work/desk"),
+    ...             "ses_asked": asked,
+    ...             "ses_silent": an_export("verify", a_step("verify", "base=9d42d21f00 head=c files=1", at="2026-12-03 13:00",
+    ...                                                     model="lab/second"), parent="ses_work")}
+    >>> def verify(*arguments):
+    ...     status, out, err = tried(list(arguments), sessions)
+    ...     print(next(part for part in out.split("\n\n") if part.startswith("Verify:")))
+    >>> verify()
+    Verify: 3 runs asked for by a working session. A run is one verdict given, or a session of
+    verify's that gave none
+      lab/second                                   2 runs: clean 1, unknown 1
+      lab/first                                    1 runs: blocking 1
+      Each change with its runs in order (B and how many findings block, N notes only, C clean,
+      0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:
+        12-01 12:00  desk         base 9d42d21  B2 C ?
+      1 changes: the first run blocked 1 (100%); 1 reached a verdict that did not block, at the middle after 2 runs and at most 2; 0 had not by their last run
+
+    Asked about the days before it passed, the report does not say that it
+    had, and still knows where the session that asked for it worked:
+
+    >>> verify("--until", "2026-12-02")
+    Verify: 1 runs asked for by a working session. A run is one verdict given, or a session of
+    verify's that gave none
+      lab/first                                    1 runs: blocking 1
+      Each change with its runs in order (B and how many findings block, N notes only, C clean,
+      0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:
+        12-01 12:00  desk         base 9d42d21  B2
+      1 changes: the first run blocked 1 (100%); 0 reached a verdict that did not block; 1 had not by their last run
+    >>> verify("--since", "2026-12-02")
+    Verify: 2 runs asked for by a working session. A run is one verdict given, or a session of
+    verify's that gave none
+      lab/second                                   2 runs: clean 1, unknown 1
+      Each change with its runs in order (B and how many findings block, N notes only, C clean,
+      0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:
+        12-03 12:00  desk         base 9d42d21f  C ?
+      1 changes: the first run blocked 0 (0%); 1 reached a verdict that did not block, at the middle after 1 runs and at most 1; 0 had not by their last run
+    """,
     "records that cannot be read": r"""
     A record is input from outside. One that cannot be read is listed with
     its ID and why, the others are counted, and the exit status is 1. A
@@ -958,7 +1137,8 @@ def main(arguments=None, ask=opencode):
     with ThreadPoolExecutor(max_workers=4) as pool:
         read = list(pool.map(functools.partial(exported, ask=ask), wanted))
     unread = [session for session in read if "failed" in session]
-    report([session for session in read if "failed" not in session], since, asked.until)
+    report([session for session in read if "failed" not in session], since, asked.until,
+           {session["id"]: place(session.get("location")) for session in sessions})
     if unread:
         print(f"agent-usage: {len(unread)} sessions could not be read and are not counted:", file=sys.stderr)
         for session in unread[:LISTED]:
