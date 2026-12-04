@@ -94,9 +94,9 @@
   ],
   "agents": {
     "build": {
-      "description": "Default primary coding agent (Fable 5.2 #medium): implements test-first, consults plan (Fable #max) for hard design, spawns general for parallel work, and runs verify before handover",
+      "description": "Default primary agent, the orchestrator (Opus 5.5 #medium): routes the work, hands implementation to general, consults plan (Fable #max) for hard design, and runs the gates and verify before handover",
       "mode": "primary",
-      "model": "claude-agent/fable#medium"
+      "model": "claude-agent/opus#medium"
     },
     "plan": {
       "description": "Max-effort planner and architect (Fable 5.2 #max): system design, root-cause analysis of hard bugs and races, task decomposition, and review synthesis",
@@ -116,9 +116,9 @@
       ]
     },
     "general": {
-      "description": "General-purpose parallel worker (Opus 5.5 #medium): executes isolated units of work in parallel",
+      "description": "The engineer (Fable 5.2 #medium): implements one unit of work test-first and reports back",
       "mode": "subagent",
-      "model": "claude-agent/opus#medium"
+      "model": "claude-agent/fable#medium"
     },
     "explore": {
       "description": "Fast read-only scout (Haiku 5.5 #low) for files, symbols and call sites",
