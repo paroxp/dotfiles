@@ -1139,6 +1139,39 @@ __test__ = {
       lab/old                                      1 runs: unknown 1
       1 runs named no base and are in none of these changes
     """,
+    "verify runs that no session asked for": r"""
+    A session of verify's that a person started by hand has no parent. Its
+    steps are counted in the table of roles, as any session's are:
+
+    >>> sessions = {"ses_work": an_export("build", a_step("build", at="2026-11-30 12:00")),
+    ...             "ses_asked": an_export("verify", a_step("verify", "base=9d42d21 head=aaaaaaa files=3\nVERDICT: BLOCKING (2)",
+    ...                                                     model="lab/asked"), parent="ses_work"),
+    ...             "ses_hand": an_export("verify", a_step("verify", "base=5e1f00d head=bbbbbbb files=2\nVERDICT: CLEAN",
+    ...                                                    at="2026-12-02 12:00", model="lab/by-hand")),
+    ...             "ses_bare": an_export("verify", a_step("verify", "VERDICT: NOTES ONLY", at="2026-12-02 13:00",
+    ...                                                    model="lab/by-hand"))}
+    >>> status, out, err = tried([], sessions)
+    >>> status, err
+    (0, '')
+    >>> print(out.splitlines()[0])
+    2026-11-30 to 2026-12-02: 4 sessions, 4 steps
+    >>> print(next(line for line in out.splitlines() if line.startswith("  verify ")))
+      verify                      3       3      0        0         0    0.00       0       1        1
+
+    The verdicts it gave are not runs, for nobody asked for them: they are
+    not in the number of runs, its model has no line, its base is not a
+    change, and the one that named no base is not said to be left out:
+
+    >>> print(next(part for part in out.split("\n\n") if part.startswith("Verify:")))
+    Verify: 1 runs asked for by a working session. A run is one verdict given, or a session of
+    verify's that gave none
+      lab/asked                                    1 runs: blocking 1
+      Each change with its runs in order (B and how many findings block, N notes only, C clean,
+      0 nothing to verify, ? no verdict or one in words not known). A change is one working
+      session's runs on one base:
+        12-01 12:00  desk         base 9d42d21  B2
+      1 changes: the first run blocked 1 (100%); 0 reached a verdict that did not block; 1 had not by their last run
+    """,
     "starts and follow-ups": r"""
     Whether build gives a unit of work a new session or goes on in an old
     one is what the report is to show, so the two are counted apart, for
