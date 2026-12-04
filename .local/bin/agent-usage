@@ -860,7 +860,8 @@ def report(sessions, since, until, places=None):
     known = [change for change in changes(runs) if change["base"]]
     if known:
         print("  Each change with its runs in order (B and how many findings block, N notes only, C clean,\n"
-              "  0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:")
+              "  0 nothing to verify, ? no verdict or one in words not known). A change is one working\n"
+              "  session's runs on one base:")
         for change in known:
             first = change["first"]
             print(f"    {when(first['t'], '%m-%d %H:%M')}  {where.get(first['parent'], '?'):<12} base {change['base']}  {' '.join(change['marks'])}")
@@ -871,6 +872,12 @@ def report(sessions, since, until, places=None):
               f"{len(reached)} reached a verdict that did not block"
               + (f", at the middle after {quantile(reached, 5, 10)} runs and at most {max(reached)}" if reached else "")
               + f"; {len(known) - len(reached)} had not by their last run")
+    # The list is of the runs that said what they read. The others are
+    # counted above by how they ended, and their number is given here so
+    # that the list is not taken for all of them.
+    apart = len(runs) - sum(len(change["marks"]) for change in known)
+    if apart:
+        print(f"  {apart} runs named no base and are in none of these changes")
 
     reviewers = {name: own for name, own in by_role.items() if name == "security" or name.startswith("review-")}
     print("\nSessions of reviewers: " + ("that a session of the name worked, not what it read. How many each had,\n"
@@ -1081,7 +1088,8 @@ __test__ = {
       lab/second                                   2 runs: clean 1, unknown 1
       lab/first                                    1 runs: blocking 1
       Each change with its runs in order (B and how many findings block, N notes only, C clean,
-      0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:
+      0 nothing to verify, ? no verdict or one in words not known). A change is one working
+      session's runs on one base:
         12-01 12:00  desk         base 9d42d21  B2 C ?
       1 changes: the first run blocked 1 (100%); 1 reached a verdict that did not block, at the middle after 2 runs and at most 2; 0 had not by their last run
 
@@ -1093,7 +1101,8 @@ __test__ = {
     verify's that gave none
       lab/first                                    1 runs: blocking 1
       Each change with its runs in order (B and how many findings block, N notes only, C clean,
-      0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:
+      0 nothing to verify, ? no verdict or one in words not known). A change is one working
+      session's runs on one base:
         12-01 12:00  desk         base 9d42d21  B2
       1 changes: the first run blocked 1 (100%); 0 reached a verdict that did not block; 1 had not by their last run
     >>> verify("--since", "2026-12-02")
@@ -1101,9 +1110,34 @@ __test__ = {
     verify's that gave none
       lab/second                                   2 runs: clean 1, unknown 1
       Each change with its runs in order (B and how many findings block, N notes only, C clean,
-      0 nothing to verify, ? no verdict read). A change is one working session's runs on one base:
+      0 nothing to verify, ? no verdict or one in words not known). A change is one working
+      session's runs on one base:
         12-03 12:00  desk         base 9d42d21f  C ?
       1 changes: the first run blocked 0 (0%); 1 reached a verdict that did not block, at the middle after 1 runs and at most 1; 0 had not by their last run
+
+    A run whose report names no base can be put with no change, and a
+    verdict in words that are not known is counted with the runs that gave
+    none. The report says how many runs the list leaves out:
+
+    >>> sessions["ses_old"] = an_export("verify", a_step("verify", "VERDICT: ISSUES", at="2026-12-01 09:00", model="lab/old"),
+    ...                                 parent="ses_work")
+    >>> verify("--until", "2026-12-02")
+    Verify: 2 runs asked for by a working session. A run is one verdict given, or a session of
+    verify's that gave none
+      lab/first                                    1 runs: blocking 1
+      lab/old                                      1 runs: unknown 1
+      Each change with its runs in order (B and how many findings block, N notes only, C clean,
+      0 nothing to verify, ? no verdict or one in words not known). A change is one working
+      session's runs on one base:
+        12-01 12:00  desk         base 9d42d21  B2
+      1 changes: the first run blocked 1 (100%); 0 reached a verdict that did not block; 1 had not by their last run
+      1 runs named no base and are in none of these changes
+    >>> del sessions["ses_asked"]
+    >>> verify("--until", "2026-12-02")
+    Verify: 1 runs asked for by a working session. A run is one verdict given, or a session of
+    verify's that gave none
+      lab/old                                      1 runs: unknown 1
+      1 runs named no base and are in none of these changes
     """,
     "starts and follow-ups": r"""
     Whether build gives a unit of work a new session or goes on in an old

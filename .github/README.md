@@ -213,8 +213,10 @@ the model that gave it; a session that was followed up holds several. A
 verdict is a line that begins `VERDICT:`, in what `verify` itself wrote. A
 session of `verify`'s that gave none is one run, shown as `?`. Only runs
 that another session asked for are counted. Runs are one change when the
-same session asked for them and their reports name the same base, and a
-report that names no base stands outside the list of changes.
+same session asked for them and their reports name the same base. A run
+whose report names no base is in no change: the report says how many there
+are, and they are still counted by how they ended. `?` and "unknown" are a
+run that gave no verdict or gave one in words the script does not know.
 
 A session's record is read as input from outside the script. One that
 `opencode` will not give, or that is not of the shape expected, is named on
