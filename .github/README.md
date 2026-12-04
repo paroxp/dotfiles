@@ -166,7 +166,7 @@ in the environment.
 `~/.local/bin/agent-usage` reads OpenCode's own records and says who made the
 file edits and on which model, what each role read and wrote in tokens and how
 long its prompts were, how each `verify` run ended and how many runs each
-change took, and which reviewers ran:
+change took, and which reviewers had a session:
 
 ```sh
 agent-usage                     # everything OpenCode has recorded
@@ -196,6 +196,12 @@ What the figures count:
   call that went into an existing session. The two are shown apart, for each
   role and for what `build` started: how often a unit of work got a session
   of its own is their proportion.
+- A role's sessions are those in which it made a step in the time asked
+  about, whichever role the session was made for.
+- For a reviewer (`security` and the `review-*` agents) the report says how
+  many such sessions there were and the day of the last step in the time
+  asked about. That is all it knows: that a session of the name worked, not
+  what it read or whether it reviewed the change.
 - What a call of `execute` did is not in the records: the script it ran may
   have edited files or started agents, and none of that is counted.
 
