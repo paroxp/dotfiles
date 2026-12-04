@@ -161,6 +161,23 @@ It stays out of the way inside tmux, nvim's `:terminal`, VS Code's terminal and
 shells started from a shell that already asked. To skip it, set `NO_TMUX=1`
 in the environment.
 
+## How the agents are used
+
+`~/.local/bin/agent-usage` reads OpenCode's own records and says who made the
+file edits and on which model, what each role read and wrote in tokens and how
+long its prompts were, how each `verify` run ended and how many runs each
+change took, and which reviewers ran:
+
+```sh
+agent-usage                     # everything OpenCode has recorded
+agent-usage --days 7            # the last seven days
+agent-usage --since 2026-12-05 --until 2026-12-12
+agent-usage --self-test         # check the parts that only compute
+```
+
+It prints numbers, never what a session said. It needs `python3` and
+`opencode`.
+
 ## Line endings
 
 `.gitattributes` normalises every text file to LF in the repository and in the
@@ -176,7 +193,7 @@ are the exception and keep CRLF.
 | Git | `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
-| AI | `.config/ai/AGENTS.md`, `.claude/`, `.config/opencode/` |
+| AI | `.config/ai/AGENTS.md`, `.claude/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
