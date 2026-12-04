@@ -55,7 +55,9 @@ guide, linter config or commit history), follow those where they differ from thi
 ## Multi-Agent & Vendor-Neutral Conventions
 
 - Keep project skills and agent prompts vendor-neutral in `.agents/skills/` and `.agents/prompts/` (or `.agents/agents/`),
-  with `AGENTS.md` as the canonical entry point (`CLAUDE.md` should only contain `@AGENTS.md`).
+  with `AGENTS.md` as the canonical entry point. By default Claude Code reads it itself unless a `CLAUDE.md` or a
+  `CLAUDE.local.md` lies in the project or in a directory above it; only then does a project need a `CLAUDE.md`, and
+  one that is kept contains only `@AGENTS.md`.
 - Use OpenCode's native agent names (`build`, `plan`, `general`, `explore`) plus two dedicated read-only verification
   subagents (`verify`, `security`), and prefer rolling family aliases (`fable`, `opus`, `sonnet`, `haiku`) over pinned
   point-release numbers so upgrades apply automatically:
@@ -71,7 +73,9 @@ guide, linter config or commit history), follow those where they differ from thi
     for fixes to the unit that session did. It makes its changes to files with the `edit` and `write` tools, not by
     a shell command (a script, `sed`, a redirection): the permission rules on `edit` see no change made through the
     shell, and `agent-usage` counts none.
-  - **`explore`** (`claude-agent/haiku#low` / `haiku`, subagent): ultra-fast read-only codebase scout to locate files,
+  - **`explore`** (`claude-agent/haiku#low`, subagent; in Claude Code the built-in Explore, which runs on the
+    conversation's model; where that is Fable, on Opus with a subscription, Console account or gateway, and on Fable
+    through a cloud provider): ultra-fast read-only codebase scout to locate files,
     symbols, and call sites without polluting the main context window.
   - **`verify`** (`openai/gpt-6.2-sol#high`, else `opencode-go/kimi-k3.1-pro#high`, else `fable`, subagent):
     mandatory read-only adversarial diff verifier run before handover to catch swallowed errors, unasserted coverage,
