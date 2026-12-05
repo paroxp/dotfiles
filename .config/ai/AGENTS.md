@@ -67,7 +67,7 @@ guide, linter config or commit history), follow those where they differ from thi
     two, a document's wording.
   - **`plan`**, the architect (`claude-agent/fable#max` / `fable`, primary `Shift+Tab` mode & subagent): max-effort
     planner for system design, concurrency/race diagnosis, multi-crate planning, and review synthesis.
-  - **`general`**, the engineer (`claude-agent/fable#medium` / `fable`, subagent): writes the code and its tests,
+  - **`general`**, the engineer (`claude-agent/opus#high` / `opus`, subagent): writes the code and its tests,
     test-first, a unit of work at a time, and reports what it changed, ran and left undone. Each unit (a roadmap task,
     a bug, the findings of one review) gets a new `general` session; a follow-up goes into an existing session only
     for fixes to the unit that session did. It makes its changes to files with the `edit` and `write` tools, not by
@@ -89,9 +89,10 @@ guide, linter config or commit history), follow those where they differ from thi
   models are set in `~/.config/opencode/opencode.jsonc`, and in Claude Code reviewers run on the subagent model:
   - Security: `claude-agent/claude-mythos-5-2#max`
   - Reliability & Architecture: `claude-agent/fable#high`
-  - Tests (anti-tautology / coverage audit): `opencode-go/kimi-k3.1-pro#high`
+  - Tests (anti-tautology / coverage audit): `openai/gpt-6.2-sol#high`
   - Performance (hot paths / algorithmic complexity): `opencode-go/grok-4.7#xhigh`
-  - Components (DRY) & Experience (UX/a11y): `claude-agent/opus#medium`
+  - Components (DRY): `claude-agent/fable#high`, a model other than the engineer's
+  - Experience (UX/a11y): `claude-agent/opus#medium`
   - Docs (ADR / manual / roadmap consistency): `opencode-go/gemini-4-argon#high`
 - **Automatic Escalation, Verification & Rate-Limit Fallback Rule (for the primary agent; subagents report back to
   it instead):** Never rely on the user to remember to switch agents.
@@ -120,8 +121,9 @@ guide, linter config or commit history), follow those where they differ from thi
     answers. Other work goes on.
   - If a subagent on an `openai/*` or `opencode-go/*` model fails to give a verdict of its own, whatever the cause (a
     rate limit or quota, a missing or expired key, an outage or a timeout), run the same subagent again on the next
-    model in its chain: for `verify`, `opencode-go/kimi-k3.1-pro#high` and then `claude-agent/fable#high`; for any
-    other, `openai/gpt-6.2-sol#high` and then `claude-agent/fable#high`. Say in the report which model gave the
+    model in its chain: for one on `openai/gpt-6.2-sol#high` (`verify`, `review-tests`),
+    `opencode-go/kimi-k3.1-pro#high` and then `claude-agent/fable#high`; for any other, `openai/gpt-6.2-sol#high` and
+    then `claude-agent/fable#high`. Say in the report which model gave the
     verdict and why it was not the usual one, quoting each failure as it was printed, and give those to the new run
     as well. Never do its check yourself: the agent that made a change does not audit it.
 
