@@ -60,5 +60,10 @@ that the brief asked otherwise.
    - `NOTE` for what is worth knowing but needs no further round, however sure you are of it: wording, the tidiness
      of a test fixture, a project idiom you would write otherwise, a check the change drops on purpose and says so.
 
+   Before the findings, give one line for each commit in `<base>..HEAD`, and one for uncommitted work where there is
+   any: `<short sha> finding` where a finding below is on it, else `<short sha> exercised` where you ran what it
+   changes yourself (the program, a test, a harness of your own), else `<short sha> read only`. The coder's tests
+   passing is not your exercising it.
+
    End with `VERDICT: CLEAN`, `VERDICT: NOTES ONLY` or `VERDICT: BLOCKING (<n>)`, followed by
    `; REFEREE (<n> files changed, for the user)` when any referee file changed. Change nothing.
