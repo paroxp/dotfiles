@@ -99,13 +99,28 @@ map("i", ";", ";<C-g>u")
 map({ "n", "x" }, "x", '"_x', { silent = true })
 map({ "n", "x" }, "c", '"_c', { silent = true })
 
--- Only cut with dd when the line contains something
+-- Only cut with dd when a line it deletes contains something. The lines are
+-- counted as dd counts them: a closed fold is one line of the count and is
+-- taken whole, and the count stops at the end of the buffer.
 ---@return string
 map("n", "dd", function()
-  if vim.fn.getline(".") == "" then
-    return '"_dd'
+  local fn = vim.fn
+  local last = fn.line(".")
+  local first = fn.foldclosed(last) == -1 and last or fn.foldclosed(last)
+  local bottom = fn.line("$")
+  for _ = 2, vim.v.count1 do
+    if last >= bottom then
+      break
+    end
+    last = math.max(last, fn.foldclosedend(last)) + 1
   end
-  return "dd"
+  last = math.min(math.max(last, fn.foldclosedend(last)), bottom)
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(0, first - 1, last, true)) do
+    if line ~= "" then
+      return "dd"
+    end
+  end
+  return '"_dd'
 end, { expr = true })
 
 -- Add a blank line above current line
