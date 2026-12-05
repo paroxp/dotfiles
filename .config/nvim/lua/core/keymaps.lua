@@ -5,7 +5,7 @@ vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
 -- Disable the space key
-map({ "n", "v" }, "<Space>", "<Nop>", { silent = true })
+map({ "n", "x" }, "<Space>", "<Nop>", { silent = true })
 
 -- Better split navigation
 map("n", "<C-h>", "<C-w>h", { desc = "Go to left window", remap = true })
@@ -44,8 +44,8 @@ map("c", "<M-Right>", "<S-Right>", { desc = "Word forward" })
 map("i", "<M-Right>", "<C-o>e<Right>", { desc = "Word forward" })
 
 -- Better indenting
-map("v", "<", "<gv")
-map("v", ">", ">gv")
+map("x", "<", "<gv")
+map("x", ">", ">gv")
 
 -- https://github.com/mhinz/vim-galore#saner-behavior-of-n-and-n
 map(
@@ -96,8 +96,8 @@ map("i", ".", ".<C-g>u")
 map("i", ";", ";<C-g>u")
 
 -- Do not copy anything with x or c
-map({ "n", "v" }, "x", '"_x', { silent = true })
-map({ "n", "v" }, "c", '"_c', { silent = true })
+map({ "n", "x" }, "x", '"_x', { silent = true })
+map({ "n", "x" }, "c", '"_c', { silent = true })
 
 -- Only cut with dd when the line contains something
 ---@return string
