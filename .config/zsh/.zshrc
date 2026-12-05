@@ -6,6 +6,13 @@ SAVEHIST=$HISTSIZE
 # lines starting with a space
 setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS
 setopt autocd
+
+# Completion. compinit's check for insecure directories (compaudit) asks
+# $commands whether there is a getent, and for a name zsh has not hashed yet
+# that makes it read every directory on PATH, which is slow where many are
+# Windows ones (WSL). Have zsh find getent first, as running it would. Where
+# there is none hash says so, and compaudit manages without, as it always has.
+hash getent 2>/dev/null
 autoload -U compinit; compinit
 
 eval "$(starship init zsh)"
