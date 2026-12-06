@@ -1,9 +1,9 @@
 # dotfiles
 
 My configuration files, tracked in a bare Git repository at `~/.dotfiles` with
-`$HOME` as the work tree. No symlinks and no extra tooling: files live where
-programs expect them, and a `config` command is `git` pointed at that
-repository.
+`$HOME` as the work tree. Files live where programs expect them. The
+`config` command points Git at this repository. The AI instruction files use
+relative symlinks to share one source.
 
 The technique is from Atlassian's
 [Dotfiles: best way to store in a bare Git repository](https://www.atlassian.com/git/tutorials/dotfiles).
@@ -245,37 +245,53 @@ minutes for each answer and no terminal to ask at.
 What the script does not limit is memory: each export is held whole while it
 is read, four at a time. The largest today is 25 MB.
 
-## What the edit rules do not cover
+## AI setup and boundaries
 
-OpenCode asks before its `edit` and `write` tools change agent configuration
-(`~/.config/opencode/`, `~/.config/ai/`, `~/.claude/` but for Claude Code's
-plans and project memory, `opencode.json`, `.opencode/`, a project's
-`.claude/settings*.json`), but a shell command can change the same files
-with no question asked and no record of an edit: `sed`, a redirection, a
-script, `git checkout`. Nothing here checks for that.
+Claude Code, OpenCode and Antigravity load the shared
+`~/.config/ai/AGENTS.md` through tracked symlinks. For Codex, create the link
+in the active Codex home if you do not already have a global instruction file:
 
-- The `git push*` rule in `.config/opencode/opencode.jsonc` asks before a
-  push only where the command begins `git push`. OpenCode matches a shell
-  rule against the whole text of each command its scanner finds, so
-  `git --git-dir=$HOME/.dotfiles --work-tree=$HOME push` and `git -C dir push`
-  do not match it, and the base policy lets them run without a question. The
-  two policies that deny `--no-verify` on `git commit` and `git push` are
-  written the same way and miss the same forms. This is read from the
-  documentation and the rules; the scanner itself was not tried.
+```sh
+codex_dir=${CODEX_HOME:-"$HOME/.codex"}
+mkdir -p "$codex_dir"
+ln -s "$HOME/.config/ai/AGENTS.md" "$codex_dir/AGENTS.md"
+```
 
-Ways to close it, none chosen yet:
+Keep auth, session history and machine-specific settings out of the
+repository. Use explicit paths with `config add`.
 
-- A pre-commit hook that compares each staged file of agent configuration
-  with what the tool records of the session say was written to it, so that a
-  commit fails on a change no tool made. Such a check can only be advisory
-  while the shell that could make the change can also change the hook and
-  the records.
-- Shell rules for the forms the present ones miss: `git --git-dir*`,
-  `git -C*` and `git -c*` set to ask, or a deny on every shell command that
-  names a configuration path.
-- Agent configuration bound read-only into a sandbox that the shell
-  commands of an agent run in, so that the edit tools, which OpenCode's own
-  service runs outside it, are the only way to change it.
+The primary agent handles routine changes directly. Start a fresh session
+when switching projects. An independent review covers one coherent unit.
+Give it the base and head, then the prior findings and the changed tree for
+any recheck. Report required reviews that could not run. The project decides
+which gates and specialist reviewers it needs. OpenCode uses the same
+`verify.md` and `security.md` prompts as Claude Code. Model selection is
+configured per client. Projects provide specialist prompts and call the
+reviewers they need.
+
+In projects with `.agents/skills` or `.agents/agents`, link the directories
+explicitly if your Claude installation needs `.claude/` entry points. Check
+for existing project configuration before linking, and keep per-user links
+out of the project diff if they are only for your installation. Enable
+language-server plugins per project.
+
+Claude Code enables Bash sandboxing and disables unsandboxed retries for
+sandboxed commands. On Linux and WSL2, install `bubblewrap` and `socat` and
+confirm the status with `/sandbox`. Without the dependencies, Claude Code
+can start without sandboxing. If you require a sandbox for a session, launch
+with `claude --settings '{"sandbox":{"failIfUnavailable":true}}'`.
+Project checks that need loopback servers or signing may need a separate,
+user-run step. Review shell approvals as well as edit approvals. The
+OpenCode and Claude command patterns cover common Git invocations and edits.
+They do not cover all equivalent shell actions or apply to every tool.
+
+For agent work on these dotfiles, clone the local bare repository into a
+separate working directory and remove its remote. Mount only the checkout
+in a sandbox or VM without the live home tree, push credentials, SSH/GPG agent
+sockets, or unrelated secrets. Restrict network access to what the client
+needs. A clone alone does not isolate the process from your home directory.
+Review the diff and apply it to the live dotfiles from your own shell.
+Keep the usual project hooks and CI checks, and do pushes yourself.
 
 ## Line endings
 
