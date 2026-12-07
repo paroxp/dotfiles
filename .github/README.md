@@ -278,6 +278,23 @@ which gates and specialist reviewers it needs. OpenCode uses the same
 configured per client. Projects provide specialist prompts and call the
 reviewers they need.
 
+In OpenCode, `build` is the worker and `plan` is the architect. Select
+Fable in the model picker when you want it to implement in the primary
+session. For a Gemini 4 Neon review through your Antigravity sign-in, run
+`/review-neon <base>` in OpenCode and approve the shell call if the project
+allows Google to review its code. The existing `/verify` remains available
+through OpenCode. The Antigravity review is reported separately from
+OpenCode's native session statistics.
+
+Once the [native Antigravity integration](https://github.com/anomalyco/opencode/pull/65489)
+ships in the installed OpenCode, confirm that its picker exposes Neon under
+your existing Antigravity sign-in. Try it on a small, approved diff and
+check that it identifies the same scope, respects read-only operation, and
+returns a verdict. Then keep `/review-neon <base>` and route it to a native
+Neon review agent using the shared verifier prompt. Use the model ID from
+the installed client and remove the headless command and its shell rule.
+Keep `/verify` on Sol during the transition.
+
 In projects with `.agents/skills` or `.agents/agents`, link the directories
 explicitly if your Claude installation needs `.claude/` entry points. Check
 for existing project configuration before linking, and keep per-user links

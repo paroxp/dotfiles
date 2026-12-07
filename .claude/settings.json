@@ -6,14 +6,6 @@
     "sessionUrl": false
   },
   "permissions": {
-    "defaultMode": "acceptEdits",
-    "ask": [
-      "Bash(git push:*)",
-      "Edit(~/.config/opencode/**)",
-      "Edit(~/.config/ai/**)",
-      "Edit(**/.opencode/**)",
-      "Edit(**/opencode.json*)"
-    ],
     "deny": [
       "Edit(**/target/gates/**)",
       "Bash(git commit *--no-verify*)",
@@ -27,8 +19,17 @@
       "Read(~/.gnupg/**)",
       "Read(~/.aws/**)",
       "Read(~/.config/gcloud/**)"
-    ]
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Edit(~/.config/opencode/**)",
+      "Edit(~/.config/ai/**)",
+      "Edit(**/.opencode/**)",
+      "Edit(**/opencode.json*)"
+    ],
+    "defaultMode": "auto"
   },
+  "model": "opus",
   "enabledPlugins": {
     "superpowers@claude-plugins-official": false,
     "mattpocock-skills@claude-plugins-official": false,
@@ -39,23 +40,11 @@
     "rust-analyzer-lsp@claude-plugins-official": false,
     "claude-security@anthropic-plugin-directory": true
   },
-  "model": "opus",
-  "effortLevel": "medium",
-  "advisorModel": "fable",
-  "theme": "auto",
-  "switchModelsOnFlag": true,
-  "agentPushNotifEnabled": true,
   "sandbox": {
     "enabled": true,
-    "allowUnsandboxedCommands": false,
     "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
     "filesystem": {
-      "denyRead": [
-        "~/.ssh",
-        "~/.gnupg",
-        "~/.aws",
-        "~/.config/gcloud"
-      ],
       "denyWrite": [
         "~/.config/ai",
         "~/.config/opencode",
@@ -63,7 +52,18 @@
         "~/.codex",
         "~/.gemini",
         "~/.dotfiles"
+      ],
+      "denyRead": [
+        "~/.ssh",
+        "~/.gnupg",
+        "~/.aws",
+        "~/.config/gcloud"
       ]
     }
-  }
+  },
+  "effortLevel": "medium",
+  "advisorModel": "fable",
+  "theme": "auto",
+  "switchModelsOnFlag": true,
+  "agentPushNotifEnabled": true
 }
