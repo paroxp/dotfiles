@@ -24,18 +24,19 @@ session and one coherent unit of work per diff.
 - For bugs, reproduce the failure with a regression test where feasible.
   Exercise edge cases and error paths. Never swallow errors, weaken assertions
   or gates, or silently cut scope to get a pass.
-- Run the project's required checks and report failures and omissions. Use
-  project gate records only as evidence for the tree they identify.
+- Run the project's required checks and report failures and omissions. Treat
+  a record of checks that passed as evidence only for the tree it names.
 
 ## Working and reviewing
 
 - Implement and test routine changes in the primary session. Delegate
   independent work when it helps. Use planning for architectural, protocol,
   or subtle concurrency changes.
-- Follow project handover requirements. Otherwise use independent diff review
-  for consequential changes. Use a security specialist where the change
-  affects authentication, authorisation, session locking, sandboxing, secrets,
-  or the handling of untrusted input. Use only providers approved for the repo.
+- Follow the project's own procedure for handing work over. Otherwise use
+  independent diff review for consequential changes. Use a security specialist
+  where the change affects authentication, authorisation, session locking,
+  sandboxing, secrets, or the handling of untrusted input. Use only providers
+  approved for the repo.
 - Give the reviewer a bounded unit and explicit base and head. After fixes,
   normally recheck the previous findings and the delta between reviewed trees.
   Review the full unit again if the base, scope, shared test helpers, or

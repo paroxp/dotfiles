@@ -103,7 +103,7 @@
   ],
   "agents": {
     "build": {
-      "description": "Default primary agent: implements and tests directly, delegates independent work, and follows project handover requirements",
+      "description": "Default primary agent: implements and tests directly, delegates independent work, and follows the project's own procedure for handing work over",
       "mode": "primary",
       "model": "claude-agent/opus#medium"
     },
@@ -128,7 +128,7 @@
       "disabled": true
     },
     "explore": {
-      "description": "Fast read-only scout (Haiku 5.5 #low) for files, symbols and call sites",
+      "description": "Fast read-only scout for files, symbols and call sites",
       "mode": "subagent",
       "model": "claude-agent/haiku#low",
       "permissions": [
@@ -141,7 +141,7 @@
       ]
     },
     "verify": {
-      "description": "Adversarial read-only diff verifier (GPT-6.2 Sol #high, a lab other than the coder's): checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits",
+      "description": "Adversarial read-only diff verifier, on a model from a lab other than the coder's: checks the changes since a base for swallowed errors, weakened tests, scope reduction and referee edits",
       "mode": "subagent",
       "model": "openai/gpt-6.2-sol#high",
       "system": "{file:../../.claude/agents/verify.md}",
@@ -155,7 +155,7 @@
       ]
     },
     "security": {
-      "description": "Deep read-only security reviewer (Mythos 5.2 #max)",
+      "description": "Deep read-only security reviewer",
       "mode": "subagent",
       "model": "claude-agent/claude-mythos-5-2#max",
       "system": "{file:../../.claude/agents/security.md}",
