@@ -38,7 +38,7 @@
     "skill-creator@anthropic-plugin-directory": false,
     "claude-md-management@anthropic-plugin-directory": false,
     "rust-analyzer-lsp@claude-plugins-official": false,
-    "claude-security@anthropic-plugin-directory": true
+    "claude-security@anthropic-plugin-directory": false
   },
   "sandbox": {
     "enabled": true,
