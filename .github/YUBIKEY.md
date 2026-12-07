@@ -51,11 +51,10 @@ per request. In order:
 4. A Wayland socket exists or `DISPLAY` is set: GUI.
 5. Otherwise: terminal pinentry.
 
-"GUI" is omorfos's own `omorfos-pinentry` when the request comes from an
-omorfos session whose `omorfos-ask` is running (its socket is in
-`$XDG_RUNTIME_DIR` and the process exists). `omorfos-ask` only answers the
-`omorfos-pinentry` installed beside it, so that is the one used, wherever it
-is on `PATH`. Otherwise "GUI" is the first of these that is installed:
+"GUI" is first whatever this machine's `~/.gnupg/pinentry-auto.local`
+picks, if there is one (see [A machine's own
+pinentry](#a-machines-own-pinentry)). Otherwise it is the first of these
+that is installed:
 `pinentry-mac`, `pinentry-x11`
 (Debian's alternative for the preferred GUI one), `pinentry-gnome3`,
 `pinentry-qt`, `pinentry-qt5`, `pinentry-gtk-2`, `pinentry-gtk2`,
@@ -73,12 +72,8 @@ Known limits:
   guaranteed under other compositors. If no dialog appears, install
   `pinentry-qt` or `pinentry-gtk2` and, on Debian, select it with
   `sudo update-alternatives --config pinentry-x11`.
-- Once `omorfos-pinentry` is chosen it cannot hand over to another pinentry:
-  if `omorfos-ask` stops in the middle of a request, GnuPG reports a failure.
-  Under omorfos, `omorfos-pinentry` also refuses to ask for anything to be
-  confirmed (e.g. keys added with `ssh-add -c`); use
-  `set -x PINENTRY_USER_DATA tty` for those.
-- To prefer a different GUI pinentry on one machine, reorder the `gui=` list.
+- To prefer a different GUI pinentry on one machine, use
+  `pinentry-auto.local` rather than reordering the tracked `gui=` list.
 - gpg-agent 2.4 expands `~` in `pinentry-program`. If an older GnuPG does not,
   use the absolute path in that machine's `gpg-agent.conf`.
 
@@ -115,6 +110,64 @@ the dotfiles; graphical apps keep using the launchd ssh-agent.
 4. Plug in the key and run `gpg --card-status` to create the key stubs.
 5. `gpg --edit-key 0xC4CE726F8465B7FC` → `trust` → `5`.
 6. Do the platform steps above, open a new shell, then verify.
+
+### A machine's own pinentry
+
+`~/.gnupg/pinentry-auto.local` lets one machine choose its GUI pinentry
+without changing the tracked script: to prefer one that is not first in the
+list, or to use a desktop's own pinentry while that desktop is running. It
+is not tracked, and listed in `~/.dotfiles/info/exclude`.
+
+`pinentry-auto` sources it with `.` only when the request wants a GUI, after
+the rules above, before the `gui=` list. What it may do:
+
+- `exec "$prog" "$@"` to hand the request to that pinentry. `"$@"` is what
+  gpg-agent passed; pass it on unchanged.
+- Return (reach its end, or `return`) to fall through to the `gui=` list.
+- Nothing else: it must not `exit`, read standard input (that is the
+  request), print to standard output (that is the reply), or set `gui`,
+  `tty` or the arguments.
+
+Prefer `pinentry-qt` on this machine:
+
+```sh
+if command -v pinentry-qt >/dev/null 2>&1; then
+  exec pinentry-qt "$@"
+fi
+```
+
+Use a desktop's own pinentry only while its prompt service runs, checking
+for the process as well as its socket, as a crash can leave the socket
+behind (`my-desktop-ask` and the path are examples):
+
+```sh
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+if [ -S "$runtime/my-desktop-ask" ] &&
+  pgrep -u "$(id -u)" -x my-desktop-ask >/dev/null 2>&1 &&
+  [ -x /usr/libexec/my-desktop/pinentry ]; then
+  exec /usr/libexec/my-desktop/pinentry "$@"
+fi
+```
+
+A pinentry that is `exec`ed cannot hand back to another: if it fails, GnuPG
+reports the failure. `PINENTRY_USER_DATA=tty` in the requesting shell skips
+the file, as it skips every GUI.
+
+Install it with the right mode, then check its syntax and which pinentry
+answers (`GETINFO flavor` names it: `qt`, `gtk2`, `curses`, ...):
+
+```sh
+install -m 600 my-pinentry.sh ~/.gnupg/pinentry-auto.local
+sh -n ~/.gnupg/pinentry-auto.local
+printf 'GETINFO flavor\nBYE\n' | PINENTRY_USER_DATA=gui ~/.local/bin/pinentry-auto
+```
+
+It is run as code with access to the PIN, so it is used only if it is a
+regular file, not a link, and both it and `~/.gnupg` (or `$GNUPGHOME`) are
+yours and writable by no one else. Otherwise it is ignored, and the check
+above prints `pinentry-auto: ignoring ...` on stderr; `chmod 600` the file
+and `chmod 700 ~/.gnupg`. A syntax error in it stops every GUI request until
+it is fixed; `sh -n` catches one before it does.
 
 ## 4. Verifying
 
