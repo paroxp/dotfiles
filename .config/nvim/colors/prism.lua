@@ -1,21 +1,21 @@
--- omorfos Prism: the omorfos brand palette, matching the terminal colour
+-- Prism: the palette these dotfiles share, matching the terminal colour
 -- scheme (Ghostty) and the starship prompt.
 -- The main background is left transparent so the terminal's own background
 -- (and its opacity) shows through, as it does in the shell and tmux.
 --
--- Brand roles: cyan is the main accent (selection, focus), orange marks what
+-- Roles: cyan is the main accent (selection, focus), orange marks what
 -- needs attention (the cursor), and errors use coral red, never pink.
 
 vim.cmd("highlight clear")
 vim.o.background = "dark"
-vim.g.colors_name = "omorfos"
+vim.g.colors_name = "prism"
 
 local c = {
   bg = "#0c1226", -- navy
   surface0 = "#141c38", -- navy-2: raised surfaces
   surface1 = "#243364", -- navy-3: selection
   surface2 = "#34457e", -- borders and invisible characters, not text
-  comment = "#7482b3", -- dimmest text the brand allows on navy
+  comment = "#7482b3", -- dimmest text that stays readable on navy
   muted = "#9aa4c7",
   fg = "#e6eaf5",
   orange = "#fb923c",

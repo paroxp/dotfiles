@@ -18,6 +18,6 @@ end
 safe_require("core.options")
 safe_require("core.keymaps")
 
--- Colour scheme, from colors/omorfos.lua
-pcall(vim.cmd.colorscheme, "omorfos")
+-- Colour scheme, from colors/prism.lua
+pcall(vim.cmd.colorscheme, "prism")
 

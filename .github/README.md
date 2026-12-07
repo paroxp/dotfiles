@@ -332,21 +332,20 @@ already put flatpak's directories on `XDG_DATA_DIRS`.
 
 ## Colours
 
-Everything uses the [omorfos](https://github.com/omorfos/desktop) brand's
-"Prism" terminal palette: navy background, the brand's spectrum colours
-and an orange cursor. Ghostty and VS Code's terminal define the palette; fish,
-starship, tmux, fzf and `git` use its ANSI colours, so they follow whichever
-terminal they run in. nvim has a matching scheme,
-`.config/nvim/colors/omorfos.lua`.
+Everything uses one terminal palette, "Prism": navy background, a spectrum
+of colours and an orange cursor. Ghostty and VS Code's terminal define the
+palette; fish, starship, tmux, fzf and `git` use its ANSI colours, so they
+follow whichever terminal they run in. nvim has a matching scheme,
+`.config/nvim/colors/prism.lua`.
 
 To change a colour, change it in every terminal definition and in the nvim
 scheme. The one exception to ANSI-only is selection: fish and tmux use the
-brand's navy-3 (`#243364`) there, since bright black is the comment colour and
+palette's navy-3 (`#243364`) there, since bright black is the comment colour and
 too light to put text on.
 
 ## Fonts
 
-The brand's fonts are JetBrains Mono for terminals and editors and Inter for
+The fonts are JetBrains Mono for terminals and editors and Inter for
 interface text. Ghostty and VS Code ask for JetBrains Mono by name, and
 `.config/fontconfig/fonts.conf` makes them the default `monospace` and
 `sans-serif` for every other program. Until they are installed, programs fall

@@ -1,9 +1,9 @@
 # Syntax highlighting in ANSI colours, so fish follows the terminal palette
-# (omorfos Prism in Ghostty) and matches starship, tmux, fzf and
-# nvim's omorfos scheme: blue commands, magenta keywords, green strings,
+# (Prism in Ghostty) and matches starship, tmux, fzf and
+# nvim's prism scheme: blue commands, magenta keywords, green strings,
 # yellow highlights.
 #
-# Selection backgrounds are the brand's navy-3 (243364) rather than an ANSI
+# Selection backgrounds are the palette's navy-3 (243364) rather than an ANSI
 # colour: bright black is the comment colour, too light to put text on.
 #
 # These are globals, so they win over universal values that `fish_config`
