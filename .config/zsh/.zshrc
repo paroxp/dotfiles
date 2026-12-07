@@ -25,6 +25,7 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' list-colors 'ma=1;97;48;2;36;51;100'
 zstyle ':completion:*:descriptions' format '%F{yellow}%d%f'
 zstyle ':completion:*' group-name ''
+bindkey -M menuselect '^[[Z' reverse-menu-complete
 # Up and Down find earlier commands that start with what is typed
 autoload -U up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search

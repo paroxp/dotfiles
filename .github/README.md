@@ -360,7 +360,10 @@ unasked from two packages, and works without them: `zsh-syntax-highlighting`
 colours the command line as fish does, and `zsh-autosuggestions` shows an
 earlier command in grey as you type (Right arrow takes it, Alt+Right one
 word). Tab opens a menu of completions with their descriptions, and Up and
-Down find earlier commands that start with what is typed. The fish
+Down find earlier commands that start with what is typed. In zsh, bash and
+fish alike, Tab only completes, moving through the options when pressed
+again (Shift+Tab goes back); the grey suggestion is taken with Right, End
+or Alt+Right. The fish
 configuration is kept for machines that still use it.
 
 `.config/fish/conf.d/flatpak.fish` stands in for the flatpak package's fish
