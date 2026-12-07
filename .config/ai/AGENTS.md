@@ -37,12 +37,14 @@ session and one coherent unit of work per diff.
   where the change affects authentication, authorisation, session locking,
   sandboxing, secrets, or the handling of untrusted input. Use only providers
   approved for the repo.
-- Give the reviewer a bounded unit and explicit base and head. After fixes,
-  normally recheck the previous findings and the delta between reviewed trees.
-  Review the full unit again if the base, scope, shared test helpers, or
-  protected files changed materially. After two passes, bring remaining blockers
-  to me unless the project specifies another procedure.
+- Give the reviewer a bounded unit, explicit base and head, and the pass
+  number for that base. After fixes, normally recheck the previous findings
+  and the delta between reviewed trees. Review the full unit again if the
+  base, scope, shared test helpers, or protected files changed materially.
+  After two passes, bring remaining blockers to me unless the project
+  specifies another procedure.
 - Report the reviewed tree, open findings, and any required review that could
-  not run. A missing verdict is an incomplete review.
+  not run. A missing verdict is an incomplete review; a report that reaches
+  the pass limit is not a verdict but blockers for me to decide.
 - Use an isolated checkout for dotfiles changes. Keep the live home tree,
   unrelated credentials, and push access outside the agent environment.
