@@ -280,14 +280,72 @@ and specialist reviewers it needs. OpenCode uses the same `verify.md` and
 `security.md` prompts as Claude Code. Model selection is configured per
 client. Projects provide specialist prompts and call the reviewers they need.
 
-Nothing here names a project. A project's own rules and reviewer agents
-live beside it, untracked: OpenCode also reads an `opencode.json` in any
-folder above the Git root, so one in the folder that holds a project's
-checkouts (`~/code/<project>/opencode.json`) reaches every worktree there,
-and its agents and `permissions` are added to these. Claude Code reads
-project settings only from the checkout, so a rule every worktree needs,
-such as the deny on edits to gate records (`target/gates`), stays in the
-global settings, worded so that it names no project.
+### Settings for one project
+
+Nothing here names a project. What one project needs lives beside it,
+untracked, on each machine:
+
+- **OpenCode** also reads an `opencode.json` in any folder above a Git
+  root, so one in the folder that holds a project's checkouts reaches every
+  worktree there. Its `permissions` and `agents` are added to the global
+  ones; an agent named in both gets the rules of both. For example,
+  `~/code/<project>/opencode.json`:
+
+  ```json
+  {
+    "$schema": "https://opencode.ai/config.json",
+    "permissions": [
+      {"action": "edit", "resource": "target/gates/*", "effect": "deny"},
+      {"action": "edit", "resource": "*/target/gates/*", "effect": "deny"}
+    ],
+    "agents": {
+      "review-security": {
+        "description": "Reviews the project for security, read-only",
+        "mode": "subagent",
+        "model": "claude-agent/claude-mythos-5-2#high",
+        "permissions": [
+          {"action": "edit", "resource": "*", "effect": "deny"},
+          {"action": "shell", "resource": "*", "effect": "ask"}
+        ]
+      }
+    }
+  }
+  ```
+
+  OpenCode's background service reads its configuration when it starts, so
+  restart OpenCode after a change. To see what a checkout gets, run
+  `opencode debug agents --standalone` in it, which starts a private server
+  that reads the files afresh.
+
+- **Claude Code** reads project settings only from the checkout it starts
+  in, so each checkout, worktrees included, needs its own
+  `.claude/settings.local.json` (Claude Code's file for settings that are
+  not committed; check that the project ignores `.claude/` or that file).
+  `git worktree add` does not copy it. For example, to keep agents off a
+  project's records of passed checks and turn on the security plugin there:
+
+  ```json
+  {
+    "permissions": {"deny": ["Edit(**/target/gates/**)"]},
+    "enabledPlugins": {"claude-security@anthropic-plugin-directory": true}
+  }
+  ```
+
+  and to give each checkout of the project that has none a copy (one that
+  has its own is left alone, and named, to be merged by hand):
+
+  ```sh
+  for d in ~/code/<project>/*/; do
+    f=$d.claude/settings.local.json
+    if [ -e "$f" ]; then echo "has its own: $f"
+    else install -D -m 644 settings.local.json "$f"; fi
+  done
+  ```
+
+  Nothing warns when a checkout has no copy: a worktree made later is
+  unprotected until it is given one. The deny covers the edit tools, not
+  the shell, so it prevents mistakes rather than a determined agent; a
+  project's hooks and CI stay what checks its records.
 
 In OpenCode, `build` is the worker and `plan` is the architect. Select
 Fable in the model picker when you want it to implement in the primary
