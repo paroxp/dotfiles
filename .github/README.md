@@ -148,14 +148,14 @@ pinentry file:
 echo /.gnupg/pinentry-auto.local >> ~/.dotfiles/info/exclude
 ```
 
-| Tool | Local file |
-|---|---|
-| Git | `~/.config/git/config.local` |
-| bash, zsh | `~/.config/shell/local.sh` |
-| fish | `~/.config/fish/local.fish` |
-| tmux | `~/.config/tmux/local.conf` |
-| ssh | `~/.ssh/config.local` |
-| pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) |
+| Tool | Local file | What to ask on a new machine |
+|---|---|---|
+| Git | `~/.config/git/config.local` | Which email here? Is the YubiKey used here, to sign? |
+| bash, zsh | `~/.config/shell/local.sh` | Anything only this machine needs on `PATH` or in the environment? |
+| fish | `~/.config/fish/local.fish` | The same, for fish |
+| tmux | `~/.config/tmux/local.conf` | Anything different here? |
+| ssh | `~/.ssh/config.local` | Hosts reached only from here? |
+| pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) | A desktop with a pinentry of its own, to use first? |
 
 For example, to turn off commit signing on a machine without the YubiKey:
 
@@ -166,6 +166,25 @@ git config --show-origin commit.gpgSign   # shows which file set it
 ```
 
 Avoid `git config --global`: it writes to the tracked `~/.config/git/config`.
+
+### Setting a machine up with an agent
+
+After the install steps above, Claude Code can do the rest. Start it in a
+new, empty folder, not in `$HOME`: its sandbox then keeps Bash from writing
+anywhere else, and its permission rules hold the edit tools. Say:
+
+> Set this machine up from `~/.github/README.md`. Ask me the questions in
+> the table under "Per-machine settings", one at a time. Show me each
+> answer as the text of its file and write it once I agree; leave a file
+> out if I have nothing for it, and where one exists, ask only whether to
+> change it. Give me the text for files under `~/.ssh` and `~/.gnupg`, and
+> any line missing from `~/.dotfiles/info/exclude`, for me to add. Change
+> no tracked file and run nothing with `sudo`. Then go through YUBIKEY.md
+> with me.
+
+Claude Code may not read or edit `~/.ssh` or `~/.gnupg`, and the pinentry
+file is run for every graphical PIN request, so those stay yours to write.
+The other clients hold none of this; use Claude Code for set-up.
 
 ## tmux on start-up
 
@@ -241,7 +260,8 @@ untracked, on each machine:
 
 - **Claude Code** reads project settings only from the checkout it starts
   in, so each checkout, worktrees included, needs its own
-  `.claude/settings.local.json`, and `git worktree add` does not copy it:
+  `.claude/settings.local.json` (check that the project ignores it), and
+  `git worktree add` does not copy it:
   a worktree made later has none, and nothing warns. It takes the same keys
   as `~/.claude/settings.json` (a project's own denies, plugins, sandbox
   exceptions), which are added to the global ones. To give every checkout
