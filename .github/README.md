@@ -47,6 +47,7 @@ Then finish the set-up:
 config config --local status.showUntrackedFiles no
 printf '%s\n' /.config/git/config.local /.config/shell/local.sh \
   /.config/fish/local.fish /.config/tmux/local.conf /.ssh/config.local \
+  /.gnupg/pinentry-auto.local \
   >> ~/.dotfiles/info/exclude
 
 # 5. A bare clone has no remote-tracking branch; add it
@@ -130,8 +131,15 @@ Rules of thumb:
 ## Per-machine settings
 
 Each of these is read if it exists, after (or for ssh, before) the shared
-configuration, so its values win. They are not tracked, and listed in
-`~/.dotfiles/info/exclude` so `config add` refuses them.
+configuration, so its values win; the pinentry file is run before the list
+of pinentries, so its choice wins. They are not tracked, and listed in
+`~/.dotfiles/info/exclude` so `config add` refuses them. On a machine set up
+before a file was added to this table, add it there by hand, as for the
+pinentry file:
+
+```sh
+echo /.gnupg/pinentry-auto.local >> ~/.dotfiles/info/exclude
+```
 
 | Tool | Local file |
 |---|---|
@@ -140,6 +148,7 @@ configuration, so its values win. They are not tracked, and listed in
 | fish | `~/.config/fish/local.fish` |
 | tmux | `~/.config/tmux/local.conf` |
 | ssh | `~/.ssh/config.local` |
+| pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) |
 
 For example, to turn off commit signing on a machine without the YubiKey:
 
