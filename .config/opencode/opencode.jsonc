@@ -157,7 +157,7 @@
     "security": {
       "description": "Deep read-only security reviewer",
       "mode": "subagent",
-      "model": "claude-agent/claude-mythos-5-2#max",
+      "model": "claude-agent/claude-mythos-5-2#high",
       "system": "{file:../../.claude/agents/security.md}",
       "permissions": [
         {"action": "shell", "resource": "*", "effect": "deny"},
