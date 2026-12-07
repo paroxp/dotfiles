@@ -225,54 +225,20 @@ client. Projects provide specialist prompts and call the reviewers they need.
 Nothing here names a project. What one project needs lives beside it,
 untracked, on each machine:
 
-- **OpenCode** also reads an `opencode.json` in any folder above a Git
-  root, so one in the folder that holds a project's checkouts reaches every
-  worktree there. Its `permissions` and `agents` are added to the global
-  ones; an agent named in both gets the rules of both. For example,
-  `~/code/<project>/opencode.json`:
-
-  ```json
-  {
-    "$schema": "https://opencode.ai/config.json",
-    "permissions": [
-      {"action": "edit", "resource": "target/gates/*", "effect": "deny"},
-      {"action": "edit", "resource": "*/target/gates/*", "effect": "deny"}
-    ],
-    "agents": {
-      "review-security": {
-        "description": "Reviews the project for security, read-only",
-        "mode": "subagent",
-        "model": "claude-agent/claude-mythos-5-2#high",
-        "permissions": [
-          {"action": "edit", "resource": "*", "effect": "deny"},
-          {"action": "shell", "resource": "*", "effect": "ask"}
-        ]
-      }
-    }
-  }
-  ```
-
-  OpenCode's background service reads its configuration when it starts, so
-  restart OpenCode after a change. To see what a checkout gets, run
-  `opencode debug agents --standalone` in it, which starts a private server
-  that reads the files afresh.
+- **OpenCode** reads an `opencode.json` in any folder above a Git root, so
+  one in `~/code/<project>/` reaches every checkout and worktree there. Its
+  `permissions` and `agents` are added to the global ones. OpenCode reads
+  configuration when its background service starts, so restart it after a
+  change; `opencode debug agents --standalone`, run in a checkout, shows
+  what that checkout gets.
 
 - **Claude Code** reads project settings only from the checkout it starts
   in, so each checkout, worktrees included, needs its own
-  `.claude/settings.local.json` (Claude Code's file for settings that are
-  not committed; check that the project ignores `.claude/` or that file).
-  `git worktree add` does not copy it. For example, to keep agents off a
-  project's records of passed checks and turn on the security plugin there:
-
-  ```json
-  {
-    "permissions": {"deny": ["Edit(**/target/gates/**)"]},
-    "enabledPlugins": {"claude-security@anthropic-plugin-directory": true}
-  }
-  ```
-
-  and to give each checkout of the project that has none a copy (one that
-  has its own is left alone, and named, to be merged by hand):
+  `.claude/settings.local.json`, and `git worktree add` does not copy it:
+  a worktree made later has none, and nothing warns. It takes the same keys
+  as `~/.claude/settings.json` (a project's own denies, plugins, sandbox
+  exceptions), which are added to the global ones. To give every checkout
+  that has none a copy:
 
   ```sh
   for d in ~/code/<project>/*/; do
@@ -282,9 +248,14 @@ untracked, on each machine:
   done
   ```
 
-  A worktree made later has no copy, and nothing warns. The deny covers the
-  edit tools, not the shell: the project's hooks and CI still check its
-  records.
+  Where worktrees share one `.git`, list that folder under
+  `sandbox.filesystem.allowWrite`, or git cannot write to it from a
+  worktree; the sandbox still refuses writes to its hooks and config. A
+  project whose checks cannot run in the sandbox at all (they start a
+  sandbox of their own, say) can let them out as a last resort, with
+  `sandbox.excludedCommands`, for example `["tools/check.sh *"]`: those
+  commands, and everything they run, which the agent can change, then run
+  unsandboxed, judged only by the permission mode.
 
 In OpenCode, `build` is the worker and `plan` is the architect. Select
 Fable in the model picker when you want it to implement in the primary
