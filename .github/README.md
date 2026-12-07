@@ -71,8 +71,16 @@ sandbox, and does not start without them (see "AI setup and boundaries"):
 sudo apt install bubblewrap socat
 ```
 
-Open a new shell. `config` is now defined for fish
-(`~/.config/fish/functions/config.fish`), bash and zsh.
+zsh is the shell to use. For its colours and suggestions as you type, and to
+make it the login shell (ending the session afterwards):
+
+```sh
+sudo apt install zsh zsh-syntax-highlighting zsh-autosuggestions
+chsh -s "$(command -v zsh)"
+```
+
+Open a new shell. `config` is now defined for zsh, bash and fish
+(`~/.config/fish/functions/config.fish`).
 
 Next: set up the YubiKey for GPG and SSH by following [YUBIKEY.md](YUBIKEY.md).
 
@@ -82,7 +90,8 @@ The checkout steps above are the same. Homebrew provides the tools the
 configuration expects:
 
 ```sh
-brew install fish starship fzf neovim tmux asdf gnupg pinentry-mac ripgrep
+brew install starship fzf neovim tmux asdf gnupg pinentry-mac ripgrep \
+  zsh-syntax-highlighting zsh-autosuggestions
 brew install --cask ghostty font-jetbrains-mono font-inter
 ```
 
@@ -345,8 +354,14 @@ are the exception and keep CRLF.
 | Fonts | `.config/fontconfig/fonts.conf` |
 
 The shell configuration expects these to be installed, and shells print errors
-at start-up until they are: `fish`, `starship`, `fzf`, `neovim`, `tmux`,
-`asdf`, `gnupg`. nvim also uses `ripgrep` for `:grep`.
+at start-up until they are: `starship`, `fzf`, `neovim`, `tmux`, `asdf`,
+`gnupg`. nvim also uses `ripgrep` for `:grep`. zsh takes what fish does
+unasked from two packages, and works without them: `zsh-syntax-highlighting`
+colours the command line as fish does, and `zsh-autosuggestions` shows an
+earlier command in grey as you type (Right arrow takes it, Alt+Right one
+word). Tab opens a menu of completions with their descriptions, and Up and
+Down find earlier commands that start with what is typed. The fish
+configuration is kept for machines that still use it.
 
 `.config/fish/conf.d/flatpak.fish` stands in for the flatpak package's fish
 snippet, which runs `flatpak --installations` (about 0.1 s) in every fish,
@@ -357,12 +372,12 @@ already put flatpak's directories on `XDG_DATA_DIRS`.
 
 Everything uses one terminal palette, "Prism": navy background, a spectrum
 of colours and an orange cursor. Ghostty and VS Code's terminal define the
-palette; fish, starship, tmux, fzf and `git` use its ANSI colours, so they
+palette; zsh, fish, starship, tmux, fzf and `git` use its ANSI colours, so they
 follow whichever terminal they run in. nvim has a matching scheme,
 `.config/nvim/colors/prism.lua`.
 
 To change a colour, change it in every terminal definition and in the nvim
-scheme. The one exception to ANSI-only is selection: fish and tmux use the
+scheme. The one exception to ANSI-only is selection: zsh, fish and tmux use the
 palette's navy-3 (`#243364`) there, since bright black is the comment colour and
 too light to put text on.
 
