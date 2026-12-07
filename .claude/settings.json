@@ -42,6 +42,7 @@
   },
   "sandbox": {
     "enabled": true,
+    "failIfUnavailable": true,
     "autoAllowBashIfSandboxed": false,
     "allowUnsandboxedCommands": false,
     "filesystem": {
@@ -57,7 +58,27 @@
         "~/.ssh",
         "~/.gnupg",
         "~/.aws",
-        "~/.config/gcloud"
+        "~/.config/gcloud",
+        "~/.claude/.credentials.json",
+        "~/.codex/auth.json",
+        "~/.local/share/opencode/auth.json",
+        "~/.gemini/antigravity-cli/antigravity-oauth-token",
+        "~/.cargo/credentials.toml",
+        "~/.git-credentials",
+        "~/.netrc"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "codeberg.org",
+        "crates.io",
+        "index.crates.io",
+        "static.crates.io"
       ]
     }
   },
