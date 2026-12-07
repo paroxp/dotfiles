@@ -14,7 +14,6 @@
   "permissions": [
     {"action": "shell", "resource": "agy *", "effect": "ask"},
     {"action": "external_directory", "resource": "*", "effect": "ask"},
-    {"action": "external_directory", "resource": "~/code/omorfos/*", "effect": "allow"},
     {"action": "shell", "resource": "git -C *push*", "effect": "ask"},
     {"action": "shell", "resource": "git --git-dir*push*", "effect": "ask"},
     {"action": "shell", "resource": "git -c *push*", "effect": "ask"},
@@ -83,16 +82,6 @@
       "action": "edit",
       "resource": "*/.claude/settings*.json",
       "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "target/gates/*",
-      "effect": "deny"
-    },
-    {
-      "action": "edit",
-      "resource": "*/target/gates/*",
-      "effect": "deny"
     }
   ],
   "policies": [
@@ -176,143 +165,6 @@
           "action": "edit",
           "resource": "*",
           "effect": "deny"
-        }
-      ]
-    },
-    // Optional specialists for projects with their own review prompts.
-    "review-security": {
-      "description": "Reviews the project for security, read-only, as .agents/agents/review-security.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "claude-agent/claude-mythos-5-2#max",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-reliability": {
-      "description": "Reviews the project for reliability, read-only, as .agents/agents/review-reliability.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "claude-agent/fable#high",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-architecture": {
-      "description": "Reviews the project for architecture, read-only, as .agents/agents/review-architecture.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "claude-agent/fable#high",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-tests": {
-      "description": "Reviews the project for whether the tests show what they claim, read-only, as .agents/agents/review-tests.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "openai/gpt-6.2-sol#high",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-performance": {
-      "description": "Reviews the project for performance, read-only, as .agents/agents/review-performance.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "opencode-go/grok-4.7#xhigh",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-components": {
-      "description": "Reviews the project for components and code quality, read-only, as .agents/agents/review-components.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "claude-agent/fable#high",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-experience": {
-      "description": "Reviews the project for what the person using it meets, read-only, as .agents/agents/review-experience.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "claude-agent/opus#medium",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
-        }
-      ]
-    },
-    "review-docs": {
-      "description": "Reviews the project for whether its documents are still so, read-only, as .agents/agents/review-docs.md says. Started by the review skill, one of several at once.",
-      "mode": "subagent",
-      "model": "opencode-go/gemini-4-argon#high",
-      "permissions": [
-        {
-          "action": "edit",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "shell",
-          "resource": "*",
-          "effect": "ask"
         }
       ]
     }
