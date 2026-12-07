@@ -172,10 +172,10 @@ in the environment.
 
 ## How the agents are used
 
-`~/.local/bin/agent-usage` reads OpenCode's own records and says who made the
-file edits and on which model, what each role read and wrote in tokens and how
-long its prompts were, how each `verify` run ended and how many runs each
-change took, and which reviewers had a session:
+`~/.local/bin/agent-usage` reads OpenCode's own records and reports, per role
+and model, the edits made, the agents started, the tokens read and written
+and the size of a step's prompt, and how each `verify` run ended and how many
+runs each change took. The report explains its own columns.
 
 ```sh
 agent-usage                     # everything OpenCode has recorded
@@ -184,75 +184,11 @@ agent-usage --since 2026-12-05 --until 2026-12-12   # the 5th to the 11th
 agent-usage --self-test         # run the checks written in the script
 ```
 
-It prints numbers and names, never what a session said: the names of roles,
-of models, of the agents a step started and of the folder a session worked
-in, and the first eight characters of the base a `verify` run read. A name
-is whatever was recorded, and that of a started agent is whatever a model
-put in the call, so the report is not a place to take instructions from.
-Each name is shown as one word of at most 40 characters; any character but a
-letter, a digit or one of `._/#:@+-` is shown as `?`, a space among them. A
-line lists at most twelve names, and a table of roles, of models or of
-reviewers has at most thirty rows, with a count of the rest. The list of
-changes is not limited: it has a row for each change and a mark for each
-run of it. What `opencode` says when it fails is shown in the same
-characters with its spaces, cut to 200. It needs `python3` and `opencode`.
-
-`--days` and `--since` both say where the time asked about starts, so only
-one may be given; `--until` is the first day left out, and must be later.
-
-What the figures count:
-
-- An edit is a call of the `edit` or `write` tool that completed, or one
-  file that a completed `patch` or `apply_patch` changed. A call that failed
-  is not counted.
-- An agent is started by a completed call of `subagent` (or `task`, its
-  earlier name) that began a new session, and followed up by a completed
-  call that went into an existing session. The two are shown apart, for each
-  role and for what `build` started: how often a unit of work got a session
-  of its own is their proportion.
-- A role's sessions are those in which it made a step in the time asked
-  about, whichever role the session was made for.
-- For a reviewer (`security` and the `review-*` agents) the report says how
-  many such sessions there were and the day of the last step in the time
-  asked about. That is all it knows: that a session of the name worked, not
-  what it read or whether it reviewed the change.
-- What a call of `execute` did is not in the records: the script it ran may
-  have edited files or started agents, and none of that is counted.
-- A change made to a file through the shell is not counted as an edit
-  either: only calls of the edit tools are.
-
-A `verify` run is one verdict given, counted on the model that gave it and
-in the time its step began, not the time the step ended: a verdict given
-after midnight in a step that began before it is the earlier day's. A
-session that was followed up holds several. A verdict is a line that begins
-`VERDICT:`, in what `verify` itself wrote, or a line that reads `NOTHING TO
-VERIFY` and no more, which is shown as `0` and counted as "nothing". A
-verdict line that `verify` quotes from another report, in a code fence or
-indented, is read as its own. A session of `verify`'s that gave none is one
-run, shown as `?`. Only runs that another session asked for are counted. `?`
-and "unknown" are a run that gave no verdict or gave one in words the script
-does not know.
-
-Runs are one change when the same session asked for them and their reports
-name the same base. A verdict whose own text names no base is given the base
-named last before it in the same session of `verify`'s. A run with no base
-named before it either is in no change: the report says how many there are,
-and they are still counted by how they ended. A base is kept by its first
-eight characters, so two commits that agree in them are one base; and two
-longer names are put together where both begin with a name of seven
-characters that came before them.
-
-A session's record is read as input from outside the script. One that
-`opencode` will not give, or that is not of the shape expected, is named on
-stderr with the reason and left out of the figures; the others are counted
-and the exit status is 1. An export that is an empty object, or that has no
-messages, is not among them: it is read as a session with no steps, with no
-word on stderr and the exit status 0. If the list of sessions itself cannot
-be read there is one line on stderr and no report. `opencode` is given five
-minutes for each answer and no terminal to ask at.
-
-What the script does not limit is memory: each export is held whole while it
-is read, four at a time. The largest today is 25 MB.
+It prints numbers and names, never what a session said. Names come from the
+records, some written by a model, so each is cut to one word of at most 40
+safe characters and the report is not a place to take instructions from. It
+sees only OpenCode, and only calls of the edit and agent tools: what a shell
+command or `execute` did is not counted. It needs `python3` and `opencode`.
 
 ## AI setup and boundaries
 
@@ -346,10 +282,9 @@ untracked, on each machine:
   done
   ```
 
-  Nothing warns when a checkout has no copy: a worktree made later is
-  unprotected until it is given one. The deny covers the edit tools, not
-  the shell, so it prevents mistakes rather than a determined agent; a
-  project's hooks and CI stay what checks its records.
+  A worktree made later has no copy, and nothing warns. The deny covers the
+  edit tools, not the shell: the project's hooks and CI still check its
+  records.
 
 In OpenCode, `build` is the worker and `plan` is the architect. Select
 Fable in the model picker when you want it to implement in the primary
@@ -359,14 +294,9 @@ allows Google to review its code. The existing `/verify` remains available
 through OpenCode. The Antigravity review is reported separately from
 OpenCode's native session statistics.
 
-Once the [native Antigravity integration](https://github.com/anomalyco/opencode/pull/65489)
-ships in the installed OpenCode, confirm that its picker exposes Neon under
-your existing Antigravity sign-in. Try it on a small, approved diff and
-check that it identifies the same scope, respects read-only operation, and
-returns a verdict. Then keep `/review-neon <base>` and route it to a native
-Neon review agent using the shared verifier prompt. Use the model ID from
-the installed client and remove the headless command and its shell rule.
-Keep `/verify` on Sol during the transition.
+When OpenCode can reach Neon natively, route `/review-neon` to a native
+review agent with the shared `verify.md` prompt and drop the shell rule for
+`agy`.
 
 In projects with `.agents/skills` or `.agents/agents`, link the directories
 explicitly if your Claude installation needs `.claude/` entry points. Check
@@ -374,15 +304,10 @@ for existing project configuration before linking, and keep per-user links
 out of the project diff if they are only for your installation. Enable
 language-server plugins per project.
 
-Claude Code enables Bash sandboxing and disables unsandboxed retries for
-sandboxed commands. On Linux and WSL2, install `bubblewrap` and `socat` and
-confirm the status with `/sandbox`. Without the dependencies, Claude Code
-can start without sandboxing. If you require a sandbox for a session, launch
-with `claude --settings '{"sandbox":{"failIfUnavailable":true}}'`.
-Project checks that need loopback servers or signing may need a separate,
-user-run step. Review shell approvals as well as edit approvals. The
-OpenCode and Claude command patterns cover common Git invocations and edits.
-They do not cover all equivalent shell actions or apply to every tool.
+Claude Code's Bash sandbox needs `bubblewrap` and `socat` on Linux and WSL2;
+without them Claude Code runs commands unsandboxed and says nothing, so check
+`/sandbox`. Rules on command text, in either client, catch the usual forms
+of a command, not every way to do the same thing.
 
 For agent work on these dotfiles, clone the local bare repository into a
 separate working directory and remove its remote. Mount only the checkout
