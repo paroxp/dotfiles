@@ -136,6 +136,10 @@ Rules of thumb:
   shell history or machine hostnames.
 - Machine-specific differences go in the untracked local files below, not in
   tracked files or branches.
+- Commits are not signed by default; tags are. Sign a merge, or any commit
+  worth vouching for, with `-S` (`git merge -S`, `git commit -S`). A signature
+  on a tag or merge covers every commit beneath it, as each commit's hash
+  includes its parent's.
 
 ## Checking a checkout
 
@@ -176,12 +180,11 @@ there can stay. Ignore rules cannot protect files already tracked. Check
 | ssh | `~/.ssh/config.local` | Hosts reached only from here? |
 | pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) | A desktop with a pinentry of its own, to use first? |
 
-For example, to turn off commit signing on a machine without the YubiKey:
+For example, to turn off tag signing on a machine without the YubiKey:
 
 ```sh
-git config --file ~/.config/git/config.local commit.gpgSign false
 git config --file ~/.config/git/config.local tag.gpgSign false
-git config --show-origin commit.gpgSign   # shows which file set it
+git config --show-origin tag.gpgSign   # shows which file set it
 ```
 
 Or if another tool named `delta` (such as Zed's `~/.local/bin/delta`) sits
