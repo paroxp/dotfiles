@@ -1,0 +1,5 @@
+# The keys whose git signatures are mine, one line per YubiKey:
+#   git@paroxp.dev namespaces="git" sk-ssh-ed25519@openssh.com AAAA... yubikey-1
+# A retired key keeps its line, with valid-before="YYYYMMDD" after
+# namespaces="git", (comma between them), so what it signed before stays
+# valid; a key lost or stolen is deleted. See ~/.github/YUBIKEY.md.

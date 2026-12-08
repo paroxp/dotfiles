@@ -27,8 +27,13 @@
 [github]
 	user = "paroxp"
 
+# Sign with the SSH key on the YubiKey (see ~/.github/YUBIKEY.md), checked
+# against the tracked list of my keys
 [gpg]
-	format = "openpgp"
+	format = "ssh"
+
+[gpg "ssh"]
+	allowedSignersFile = "~/.config/git/allowed_signers"
 
 [init]
 	defaultBranch = "main"
@@ -55,7 +60,7 @@
 [user]
 	email = "git@paroxp.dev"
 	name = "Rafal Proszowski"
-	signingKey = "0xC4CE726F8465B7FC"
+	signingKey = "~/.ssh/id_ed25519_sk"
 
 # Per-machine overrides, not tracked; read last so they win. Change them with
 # git config --file ~/.config/git/config.local <key> <value>

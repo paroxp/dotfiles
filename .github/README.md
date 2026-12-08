@@ -82,7 +82,8 @@ chsh -s "$(command -v zsh)"
 Open a new shell. `config` is now defined for zsh, bash and fish
 (`~/.config/fish/functions/config.fish`).
 
-Next: set up the YubiKey for GPG and SSH by following [YUBIKEY.md](YUBIKEY.md).
+Next: make or fetch the SSH key on the YubiKey, which logs in and signs, by
+following [YUBIKEY.md](YUBIKEY.md).
 
 ## macOS
 
@@ -236,7 +237,7 @@ somewhere else, link it there too.
 
 Claude Code and OpenCode carry the same rules: ask before any push
 (`git *push*`, `config *push*`), refuse skipping hooks or signing, and ask
-before agent settings change. Codex and Antigravity get only the shared
+before agent settings, or git's settings and list of signing keys, change. Codex and Antigravity get only the shared
 instructions, plus whatever their own sandbox does: Codex's has no network
 by default. They keep their settings, and the folders they trust, in files
 they rewrite themselves (`~/.codex/config.toml`,
@@ -321,7 +322,8 @@ it reaches only GitHub, Codeberg and crates.io without asking. `gh`'s token
 stays readable, for pull requests, and any allowed host can receive data, so
 the sandbox narrows what a misled agent can do rather than stopping it. The
 other tools are held by the permission rules instead: they may not edit
-`~/.ssh` or `~/.gnupg`, and ask before editing the other per-machine files.
+`~/.ssh` or `~/.gnupg`, and ask before editing the other per-machine files
+or anything in `~/.config/git`.
 Claude Code refuses to start without `bubblewrap` and `socat`; `/sandbox`
 shows its state. In the folder it runs in, the sandbox puts placeholder files
 where a missing `.bashrc`, `.gitconfig`, `.mcp.json` and the like would be,

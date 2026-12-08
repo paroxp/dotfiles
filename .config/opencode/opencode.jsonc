@@ -38,6 +38,12 @@
       "resource": "~/.claude/*",
       "effect": "ask"
     },
+    // What git checks signatures against, and how.
+    {
+      "action": "edit",
+      "resource": "~/.config/git/*",
+      "effect": "ask"
+    },
     // Claude Code writes its own memory and plans here without asking.
     {
       "action": "edit",
@@ -86,6 +92,7 @@
     {"action": "tool.use", "resource": "shell:git commit * -n", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:git commit * -n *", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:git commit*--no-gpg-sign*", "effect": "deny"},
+    {"action": "tool.use", "resource": "shell:git tag*--no-sign*", "effect": "deny"},
     {
       "action": "tool.use",
       "resource": "shell:git commit*--no-verify*",
