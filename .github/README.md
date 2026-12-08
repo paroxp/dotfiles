@@ -92,10 +92,13 @@ The checkout steps above are the same. Homebrew provides the tools the
 configuration expects:
 
 ```sh
-brew install starship fzf neovim tmux asdf gnupg pinentry-mac ripgrep \
+brew install starship fzf neovim tmux asdf gnupg openssh ripgrep \
   git-delta zsh-syntax-highlighting zsh-autosuggestions
 brew install --cask ghostty font-jetbrains-mono font-inter
 ```
+
+Apple's own OpenSSH cannot use a security key, so Homebrew's `openssh`
+is installed and comes first on `PATH`.
 
 macOS uses zsh as its login shell. `~/.zshenv` points zsh at `~/.config/zsh`,
 so the tracked `.zshrc` is read, and `.config/zsh/.zprofile` loads Homebrew
@@ -148,8 +151,8 @@ From the root of a trusted, isolated checkout run `.local/bin/dotfiles-check`.
 It needs Python 3.11 or newer with PyYAML (`python3-yaml` on Debian),
 Git, sh, bash, zsh, Neovim, tmux and ShellCheck. The pin checker parses
 workflow YAML with PyYAML to distinguish actions from text in scripts.
-The checks run offline with a temporary home, mock `gh` and pinentry
-programs and synthetic OpenCode records. They cover shell syntax,
+The checks run offline with a temporary home, a mock `gh` and synthetic
+OpenCode records. They cover shell syntax,
 ShellCheck, path order, private file exclusions, AI rules and prompt/skill links, editor and
 terminal configuration, the shared palette and `agent-usage --self-test`,
 plus `betterleaks` when installed. The rule checks are static.
@@ -162,8 +165,7 @@ scans the staged changes without printing secret values.
 ## Per-machine settings
 
 Each of these is read if it exists, after (or for ssh, before) the shared
-configuration, so its values win; the pinentry file is run before the list
-of pinentries, so its choice wins. The tracked [home .gitignore](../.gitignore)
+configuration, so its values win. The tracked [home .gitignore](../.gitignore)
 keeps these files, keys, shell histories and private agent state out of
 ordinary adds. Its rules apply to the dotfiles work tree. The rules in
 `~/.config/git/ignore` apply to every repository.
@@ -179,7 +181,6 @@ there can stay. Ignore rules cannot protect files already tracked. Check
 | bash, zsh | `~/.config/shell/local.sh` | Anything only this machine needs on `PATH` or in the environment? |
 | tmux | `~/.config/tmux/local.conf` | Anything different here? |
 | ssh | `~/.ssh/config.local` | Hosts reached only from here? |
-| pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) | A desktop with a pinentry of its own, to use first? |
 
 For example, to turn off tag signing on a machine without the YubiKey:
 
@@ -214,8 +215,8 @@ anywhere else, and its permission rules hold the edit tools. Say:
 > Leave authentication to me outside this session. Never request PINs or
 > raw card logs.
 
-Claude Code may not read or edit `~/.ssh` or `~/.gnupg`, and the pinentry
-file is run for every graphical PIN request, so those stay yours to write.
+Claude Code may not read or edit `~/.ssh` or `~/.gnupg`, so those stay
+yours to write.
 The other clients hold none of this; use Claude Code for set-up.
 
 ## tmux on start-up
@@ -494,7 +495,7 @@ are the exception and keep CRLF.
 |---|---|
 | Shells | `.bashrc`, `.zshenv`, `.config/zsh/.zshrc`, `.config/zsh/.zprofile`, `.config/shell/common.sh` (shared by bash and zsh), `.inputrc`, `.config/starship.toml` |
 | Git | `.gitignore`, `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
-| GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
+| SSH, YubiKey, GnuPG | `.ssh/config`, `.config/git/allowed_signers`, `.gnupg/gpg.conf`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/zed/settings.json` |
 | AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.config/ai/agents/`, `.config/ai/skills/`, `.agents/skills`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
@@ -506,7 +507,8 @@ Starship shows directory and Git information without running custom
 user or root checks. Install fzf 0.48 or later for shell shortcuts.
 The tmux picker works without fzf and skips machines without tmux.
 
-The shared setup uses `neovim`, `asdf` and `gnupg`.
+The shared setup uses `neovim` and `asdf`, and `gnupg` only to check old
+signatures.
 Neovim uses `ripgrep` for `:grep`. Its normal-mode `==` reindents the
 current line and `_` moves to the first nonblank character. To insert
 a blank line above or below, press `O` or `o` followed by Esc.

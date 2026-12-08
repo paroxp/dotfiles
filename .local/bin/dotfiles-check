@@ -309,15 +309,17 @@ def check_git():
     run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config", "--list", "--name-only")
     (home / ".gitignore").write_bytes((ROOT / ".gitignore").read_bytes())
     private = {
-        ".tool-versions", ".ssh/config.local", ".gnupg/pinentry-auto.local", ".config/git/config.local", ".config/tmux/local.conf",
+        ".tool-versions", ".ssh/config.local", ".gnupg/pinentry-auto.local", ".gnupg/gpg-agent.conf",
+        ".gnupg/scdaemon.conf", ".config/git/config.local", ".config/tmux/local.conf",
         ".config/fish/local.fish", ".config/shell/local.sh", ".config/zsh/.histfile", ".bash_history",
         ".local/share/fish/fish_history", ".claude/.credentials.json", ".claude/projects/demo/session.jsonl",
         ".codex/auth.json", ".codex/config.toml", ".codex/sessions/demo.jsonl", ".local/share/opencode/auth.json",
         ".gemini/antigravity-cli/antigravity-oauth-token", *CREDENTIAL_FILES,
     }
     shared = (".claude/settings.json", ".claude/agents/verify.md", ".claude/skills",
-              ".agents/skills", ".codex/local.config.toml", ".ssh/config")
+              ".agents/skills", ".codex/local.config.toml", ".ssh/config", ".gnupg/gpg.conf")
     ignored = set(run("git", "check-ignore", "--", *private, *shared).splitlines())
+    require((ROOT / ".gnupg/gpg.conf").is_file(), "gpg.conf must stay tracked, to check old signatures")
     require(ignored == private, f"unexpected ignore rules for {sorted(ignored ^ private)}")
     require(run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config", "core.pager").strip() == "delta",
             "Git core.pager must be delta")
@@ -335,30 +337,14 @@ def check_git():
 
 def check_shells():
     common = ROOT / ".config/shell/common.sh"
-    for name in (".local/bin/tmux-pick", ".local/bin/pinentry-auto"):
-        run("sh", "-n", ROOT / name)
+    run("sh", "-n", ROOT / ".local/bin/tmux-pick")
     for file in (ROOT / ".bashrc", common):
         run("bash", "-n", file)
     for file in (ROOT / ".zshenv", ROOT / ".config/zsh/.zprofile", ROOT / ".config/zsh/.zshrc", common):
         run("zsh", "-fn", file)
 
-    # Synthetic hook and fallback. No actual PIN request or agent socket.
-    hook = home / "pinentry-auto.local"
-    hook.write_text('echo hook\nexit 0\n')
-    hook.chmod(0o600)
-    fallback = home / "pinentry-mac"
-    fallback.write_text("#!/bin/sh\necho fallback\n")
-    fallback.chmod(0o700)
-    pin = ROOT / ".local/bin/pinentry-auto"
-    run("shellcheck", "-x", "-P", home, pin, ROOT / ".local/bin/tmux-pick")
+    run("shellcheck", "-x", ROOT / ".local/bin/tmux-pick")
     run("shellcheck", "-s", "bash", "-x", "-P", ROOT, ROOT / ".bashrc", common)
-    env = dict(GNUPGHOME=str(home), PINENTRY_USER_DATA="gui", PATH=f"{home}:{os.environ['PATH']}")
-    require(run(pin, **env) == "hook\n", "private PIN hook rejected")
-    hook.rename(home / "target")
-    hook.symlink_to("target")
-    rejected = run(pin, stderr=subprocess.STDOUT, **env)
-    require("pinentry-auto: ignoring" in rejected and rejected.endswith("fallback\n") and "hook\n" not in rejected,
-            "symlinked PIN hook must be rejected with a warning")
 
     shims, local = home / "asdf data/shims", home / ".local/bin"
     commands = [("bash", "--norc", "-c", '. "$1"; printf "%s" "$PATH"', "bash", common),
@@ -368,7 +354,7 @@ def check_shells():
             result = run(shutil.which(command[0]), *command[1:], PATH=path, ASDF_DATA_DIR=str(shims.parent),
                          SSH_CONNECTION="fixture", SSH_AUTH_SOCK="fixture")
             require(result.rstrip("\n") == f"{shims}:{local}:/usr/bin:/bin", f"{command[0]} PATH order")
-    print("Shell syntax, ShellCheck, PIN hook and PATH passed")
+    print("Shell syntax, ShellCheck and PATH passed")
 
 
 def check_editors():

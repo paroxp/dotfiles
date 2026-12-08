@@ -32,6 +32,6 @@ if command -v fzf >/dev/null 2>&1; then
     source <(fzf --bash)
 fi
 
-# Shared with zsh: PATH, GnuPG, aliases, environment, tmux picker
+# Shared with zsh: PATH, aliases, environment, tmux picker
 # shellcheck source=.config/shell/common.sh
 source ~/.config/shell/common.sh

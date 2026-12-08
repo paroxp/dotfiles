@@ -13,8 +13,6 @@
 !/.ssh/config
 /.gnupg/*
 !/.gnupg/gpg.conf
-!/.gnupg/gpg-agent.conf
-!/.gnupg/scdaemon.conf
 /.aws/
 /.config/gcloud/
 /.config/gh/hosts.yml
