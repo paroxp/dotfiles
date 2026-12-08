@@ -9,8 +9,10 @@
 [color]
 	ui = "auto"
 
+# Sign what I vouch for, not every commit: tags always (below), a merge or
+# a commit with -S. A signature on a tag or merge covers everything beneath it.
 [commit]
-	gpgSign = true
+	gpgSign = false
 
 [core]
 	editor = "nvim"
