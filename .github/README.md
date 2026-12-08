@@ -47,7 +47,6 @@ Then finish the set-up:
 config config --local status.showUntrackedFiles no
 printf '%s\n' /.config/git/config.local /.config/shell/local.sh \
   /.config/fish/local.fish /.config/tmux/local.conf /.ssh/config.local \
-  /.gnupg/pinentry-auto.local \
   >> ~/.dotfiles/info/exclude
 
 # 5. A bare clone has no remote-tracking branch; add it
@@ -91,10 +90,13 @@ The checkout steps above are the same. Homebrew provides the tools the
 configuration expects:
 
 ```sh
-brew install starship fzf neovim tmux asdf gnupg pinentry-mac ripgrep \
+brew install starship fzf neovim tmux asdf gnupg openssh ripgrep \
   zsh-syntax-highlighting zsh-autosuggestions
 brew install --cask ghostty font-jetbrains-mono font-inter
 ```
+
+Apple's own OpenSSH cannot use a security key, so Homebrew's `openssh`
+is installed and comes first on `PATH`.
 
 macOS uses zsh as its login shell. `~/.zshenv` points zsh at `~/.config/zsh`,
 so the tracked `.zshrc` is read, and `.config/zsh/.zprofile` loads Homebrew
@@ -152,14 +154,12 @@ Rules of thumb:
 ## Per-machine settings
 
 Each of these is read if it exists, after (or for ssh, before) the shared
-configuration, so its values win; the pinentry file is run before the list
-of pinentries, so its choice wins. They are not tracked, and listed in
+configuration, so its values win. They are not tracked, and listed in
 `~/.dotfiles/info/exclude` so `config add` refuses them. On a machine set up
-before a file was added to this table, add it there by hand, as for the
-pinentry file:
+before a file was added to this table, add it there by hand, as for tmux's:
 
 ```sh
-echo /.gnupg/pinentry-auto.local >> ~/.dotfiles/info/exclude
+echo /.config/tmux/local.conf >> ~/.dotfiles/info/exclude
 ```
 
 | Tool | Local file | What to ask on a new machine |
@@ -169,7 +169,6 @@ echo /.gnupg/pinentry-auto.local >> ~/.dotfiles/info/exclude
 | fish | `~/.config/fish/local.fish` | The same, for fish |
 | tmux | `~/.config/tmux/local.conf` | Anything different here? |
 | ssh | `~/.ssh/config.local` | Hosts reached only from here? |
-| pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) | A desktop with a pinentry of its own, to use first? |
 
 For example, to turn off tag signing on a machine without the YubiKey:
 
@@ -195,8 +194,8 @@ anywhere else, and its permission rules hold the edit tools. Say:
 > no tracked file and run nothing with `sudo`. Then go through YUBIKEY.md
 > with me.
 
-Claude Code may not read or edit `~/.ssh` or `~/.gnupg`, and the pinentry
-file is run for every graphical PIN request, so those stay yours to write.
+Claude Code may not read or edit `~/.ssh` or `~/.gnupg`, so those stay
+yours to write.
 The other clients hold none of this; use Claude Code for set-up.
 
 ## tmux on start-up
@@ -352,15 +351,15 @@ are the exception and keep CRLF.
 |---|---|
 | Shells | `.config/fish/`, `.bashrc`, `.zshenv`, `.config/zsh/.zshrc`, `.config/zsh/.zprofile`, `.config/shell/common.sh` (shared by bash and zsh), `.inputrc`, `.config/starship.toml` |
 | Git | `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
-| GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
+| SSH, YubiKey, GnuPG | `.ssh/config`, `.config/git/allowed_signers`, `.gnupg/gpg.conf`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
 | AI | `.config/ai/AGENTS.md`, `.claude/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
 The shell configuration expects these to be installed, and shells print errors
-at start-up until they are: `starship`, `fzf`, `neovim`, `tmux`, `asdf`,
-`gnupg`. nvim also uses `ripgrep` for `:grep`. zsh takes what fish does
+at start-up until they are: `starship`, `fzf`, `neovim`, `tmux`, `asdf`.
+nvim also uses `ripgrep` for `:grep`. zsh takes what fish does
 unasked from two packages, and works without them: `zsh-syntax-highlighting`
 colours the command line as fish does, and `zsh-autosuggestions` shows an
 earlier command in grey as you type (Right arrow takes it, Alt+Right one

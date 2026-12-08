@@ -9,25 +9,6 @@ case ":$PATH:" in
 esac
 unset asdf_shims
 
-# GnuPG / YubiKey. See ~/.github/YUBIKEY.md.
-if command -v gpgconf >/dev/null 2>&1; then
-  if [ -z "$SSH_CONNECTION" ] || [ -z "$SSH_AUTH_SOCK" ]; then
-    export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
-  fi
-  # Logged in remotely: never try a GUI pinentry (read by pinentry-auto).
-  # Unlike conf.d/gnupg.fish, also in a shell that has no terminal.
-  [ -n "$SSH_CONNECTION" ] && export PINENTRY_USER_DATA=tty
-  # Only where tty can name the terminal on stdin. Where it cannot (no
-  # terminal, or one this shell cannot see by name) it would give GPG_TTY a
-  # wrong value, and updatestartuptty would move the agent's PIN prompt for
-  # SSH away from the terminal that has one.
-  if gpg_tty=$(tty 2>/dev/null); then
-    export GPG_TTY="$gpg_tty"
-    gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
-  fi
-  unset gpg_tty
-fi
-
 alias config="git --git-dir=${HOME}/.dotfiles/ --work-tree=${HOME}"
 alias grep='grep --color=auto'
 alias ping='ping -c 5'

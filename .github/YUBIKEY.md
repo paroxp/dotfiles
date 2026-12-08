@@ -1,8 +1,8 @@
-# YubiKey + GnuPG + SSH + Pinentry
+# YubiKey: SSH and signing
 
-How these dotfiles use a YubiKey for GPG and SSH, what has to be done once per
-machine, and how to debug it. Meant to work on Linux (any desktop or none) and
-macOS.
+How these dotfiles use a YubiKey: one SSH key on it logs in and signs git
+tags and commits. GnuPG is kept only for what it signed and encrypted
+before. Last, what to do when a new YubiKey arrives.
 
 ## The SSH key: login and signing
 
@@ -75,222 +75,101 @@ git tag -m test test && git tag -v test   # signs, then: Good "git" signature
 git tag -d test
 ```
 
-## 1. How the pieces fit
+## A machine the YubiKey cannot reach
 
-```
-ssh ──(SSH_AUTH_SOCK)──► gpg-agent ──► scdaemon ──(CCID/USB)──► YubiKey
-gpg ──(S.gpg-agent)────►     │
-                             └──► pinentry  (asks for the card PIN)
-```
-
-- `gpg-agent` is one long-lived process shared by every TTY, terminal window
-  and graphical session. On systemd machines it is socket-activated; elsewhere
-  the first `gpg` or `gpg-connect-agent` call starts it.
-- Keys live on the card; `~/.gnupg/private-keys-v1.d/*.key` are only stubs.
-  - `0xC4CE726F8465B7FC` [SC], `0xB712A87560A48C53` [E], `0x10B9CC9B00B9679E` [A, used for SSH]
-- **The card caches the PIN, not the agent.** Once verified, the card stays
-  unlocked until it is unplugged or scdaemon is reset. `default-cache-ttl` /
-  `max-cache-ttl` do not apply to card PINs.
-
-Because one agent serves many terminals, it has to be told *where* to show the
-pinentry for each request:
-
-- `gpg` tells it every time (it sends its own `GPG_TTY`, `WAYLAND_DISPLAY`, ...).
-- `ssh` **cannot**; the ssh-agent protocol has no field for it. For SSH requests
-  the agent uses its "startup TTY": whatever the last
-  `gpg-connect-agent updatestartuptty /bye` gave it. The fish `preexec` hook and
-  the `Match exec` line in `~/.ssh/config` exist to keep that current.
-
-Two rules that follow from this, and were the cause of past flakiness:
-
-- Never export `GPG_TTY` from a non-interactive shell. `tty` prints
-  `not a tty` there, and a desktop session will happily import that into the
-  environment the agent starts with.
-- Only one thing may provide `SSH_AUTH_SOCK` (see section 3).
-
-## 2. How `pinentry-auto` decides
-
-`gpg-agent.conf` points at `~/.local/bin/pinentry-auto`, which picks a pinentry
-per request. In order:
-
-1. `PINENTRY_USER_DATA=tty` or `=gui` in the requesting shell: obey it. The
-   shells set `tty` automatically when logged in over SSH.
-2. macOS: GUI (`pinentry-mac`).
-3. Request typed on a kernel console (`GPG_TTY=/dev/ttyN`) and the session is
-   not `wayland`/`x11`: terminal pinentry, even if the agent still remembers a
-   display from another session.
-4. A Wayland socket exists or `DISPLAY` is set: GUI.
-5. Otherwise: terminal pinentry.
-
-"GUI" is first whatever this machine's `~/.gnupg/pinentry-auto.local`
-picks, if there is one (see [A machine's own
-pinentry](#a-machines-own-pinentry)). Otherwise it is the first of these
-that is installed:
-`pinentry-mac`, `pinentry-x11`
-(Debian's alternative for the preferred GUI one), `pinentry-gnome3`,
-`pinentry-qt`, `pinentry-qt5`, `pinentry-gtk-2`, `pinentry-gtk2`,
-`pinentry-gtk`, `pinentry-fltk`. "Terminal" is `pinentry-curses`, then
-`pinentry-tty`, then plain `pinentry`. With no GUI pinentry installed it falls
-back to the terminal one.
-
-Known limits:
-
-- tmux/screen on a console while a graphical session is also running looks like
-  a graphical terminal. `set -x PINENTRY_USER_DATA tty` in that shell.
-- Rule 4 only checks that the Wayland socket *file* exists; a crashed
-  compositor can leave one behind.
-- `pinentry-gnome3` needs the GCR prompter over D-Bus. Fine under GNOME, not
-  guaranteed under other compositors. If no dialog appears, install
-  `pinentry-qt` or `pinentry-gtk2` and, on Debian, select it with
-  `sudo update-alternatives --config pinentry-x11`.
-- To prefer a different GUI pinentry on one machine, use
-  `pinentry-auto.local` rather than reordering the tracked `gui=` list.
-- gpg-agent 2.4 expands `~` in `pinentry-program`. If an older GnuPG does not,
-  use the absolute path in that machine's `gpg-agent.conf`.
-
-## 3. Per-machine setup (not in the dotfiles)
-
-### Linux with systemd
-
-Several user units each set `SSH_AUTH_SOCK` when they start, and the last one
-wins. Mask everything except gpg-agent (skip units that do not exist):
-
-```fish
-systemctl --user mask --now ssh-agent.socket ssh-agent.service \
-                            gcr-ssh-agent.socket gcr-ssh-agent.service
-systemctl --user set-environment SSH_AUTH_SOCK=(gpgconf --list-dirs agent-ssh-socket)
-gpgconf --kill all
-```
-
-Undo with `systemctl --user unmask <units>`.
-
-### macOS
-
-`brew install gnupg pinentry-mac ykman`. Nothing to mask. Shells are covered by
-the dotfiles; graphical apps keep using the launchd ssh-agent.
-
-### Any new machine
-
-1. Install GnuPG, scdaemon, a terminal pinentry, and a GUI pinentry if there is
-   a desktop. Debian/Ubuntu:
-   `sudo apt install gnupg scdaemon pinentry-curses yubikey-manager` plus
-   `pinentry-gnome3` or `pinentry-qt`.
-2. Check out the dotfiles; make sure `~/.local/bin/pinentry-auto` is executable.
-3. Import the public key: `gpg --recv-keys 0xC4CE726F8465B7FC` (or
-   `gpg --card-edit` → `fetch` if the URL is set on the card).
-4. Plug in the key and run `gpg --card-status` to create the key stubs.
-5. `gpg --edit-key 0xC4CE726F8465B7FC` → `trust` → `5`.
-6. Do the platform steps above, open a new shell, then verify.
-
-### A machine's own pinentry
-
-`~/.gnupg/pinentry-auto.local` lets one machine choose its GUI pinentry
-without changing the tracked script: to prefer one that is not first in the
-list, or to use a desktop's own pinentry while that desktop is running. It
-is not tracked, and listed in `~/.dotfiles/info/exclude`.
-
-`pinentry-auto` sources it with `.` only when the request wants a GUI, after
-the rules above, before the `gui=` list. What it may do:
-
-- `exec "$prog" "$@"` to hand the request to that pinentry. `"$@"` is what
-  gpg-agent passed; pass it on unchanged.
-- Return (reach its end, or `return`) to fall through to the `gui=` list.
-- Nothing else: it must not `exit`, read standard input (that is the
-  request), print to standard output (that is the reply), or set `gui`,
-  `tty` or the arguments.
-
-Prefer `pinentry-qt` on this machine:
+WSL cannot see a USB YubiKey unless it is attached with `usbipd-win`. Until
+it is, such a machine can keep logging in with a key gpg-agent holds. That
+key is a file on the machine, weaker than one on the YubiKey: keep it
+registered only where this machine needs it, and remove it once the
+YubiKey reaches the machine. Set it up straight after pulling the change
+that retired GnuPG, in the same shell; before, these files would clash
+with the tracked ones that change removes:
 
 ```sh
-if command -v pinentry-qt >/dev/null 2>&1; then
-  exec pinentry-qt "$@"
+echo enable-ssh-support >> ~/.gnupg/gpg-agent.conf
+chmod 600 ~/.gnupg/gpg-agent.conf
+cat >> ~/.config/shell/local.sh <<'EOF'
+export SSH_AUTH_SOCK="$(gpgconf --list-dirs agent-ssh-socket)"
+# Where the agent asks for the key's passphrase, if it has one; starts it too
+if t=$(tty 2>/dev/null); then
+  export GPG_TTY="$t"
+  gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
 fi
+unset t
+EOF
+echo /.gnupg/gpg-agent.conf >> ~/.dotfiles/info/exclude
+gpgconf --kill gpg-agent
 ```
 
-Use a desktop's own pinentry only while its prompt service runs, checking
-for the process as well as its socket, as a crash can leave the socket
-behind (`my-desktop-ask` and the path are examples):
-
-```sh
-runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-if [ -S "$runtime/my-desktop-ask" ] &&
-  pgrep -u "$(id -u)" -x my-desktop-ask >/dev/null 2>&1 &&
-  [ -x /usr/libexec/my-desktop/pinentry ]; then
-  exec /usr/libexec/my-desktop/pinentry "$@"
-fi
-```
-
-A pinentry that is `exec`ed cannot hand back to another: if it fails, GnuPG
-reports the failure. `PINENTRY_USER_DATA=tty` in the requesting shell skips
-the file, as it skips every GUI.
-
-Install it with the right mode, then check its syntax and which pinentry
-answers (`GETINFO flavor` names it: `qt`, `gtk2`, `curses`, ...):
-
-```sh
-install -m 600 my-pinentry.sh ~/.gnupg/pinentry-auto.local
-sh -n ~/.gnupg/pinentry-auto.local
-printf 'GETINFO flavor\nBYE\n' | PINENTRY_USER_DATA=gui ~/.local/bin/pinentry-auto
-```
-
-It is run as code with access to the PIN, so it is used only if it is a
-regular file, not a link, and both it and `~/.gnupg` (or `$GNUPGHOME`) are
-yours and writable by no one else. Otherwise it is ignored, and the check
-above prints `pinentry-auto: ignoring ...` on stderr; `chmod 600` the file
-and `chmod 700 ~/.gnupg`. A syntax error in it stops every GUI request until
-it is fixed; `sh -n` catches one before it does.
-
-## 4. Verifying
+For fish, the same goes in `~/.config/fish/local.fish`:
 
 ```fish
-echo $SSH_AUTH_SOCK                # .../S.gpg-agent.ssh
-echo $GPG_TTY                      # /dev/ttyN, /dev/pts/N or /dev/ttysNNN
-gpg --card-status                  # card visible
-ssh-add -L                         # shows "... cardno:..." key
-gpg-connect-agent 'scd reset' /bye # lock the card again
-ssh -T git@codeberg.org            # pinentry must appear in THIS terminal
+set -gx SSH_AUTH_SOCK (gpgconf --list-dirs agent-ssh-socket)
+if isatty stdin
+    set -gx GPG_TTY (tty)
+    gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
+end
 ```
 
-Repeat the last two lines from a second console, and from a terminal inside a
-graphical session (should get a dialog there). On systemd machines,
-`systemctl --user show-environment | grep -E 'SSH_AUTH_SOCK|GPG_TTY'` should
-show one `SSH_AUTH_SOCK` line pointing at gpg-agent and no `GPG_TTY` line. If
-`GPG_TTY` is there, `systemctl --user unset-environment GPG_TTY` and find what
-exports it from a non-interactive shell.
+Then open a new shell: `ssh-add -L` shows the key. The machine cannot sign; set `tag.gpgSign
+false` in its `config.local`, as the README shows, or sign tags where the
+YubiKey is.
 
-## 5. Troubleshooting
+## GnuPG, kept for what it signed
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `sign_and_send_pubkey: signing failed ... agent refused operation` | Pinentry could not be shown | `gpg-connect-agent updatestartuptty /bye`, then retry. Check `echo $GPG_TTY`. |
-| Agent log: `Inappropriate ioctl for device <Pinentry>` | Agent's TTY is wrong or stale | Same as above. |
-| Pinentry appears in another terminal or console | Startup TTY points elsewhere | Same as above. |
-| Only works after `gpg --card-edit` → `verify` | Same: gpg can show the pinentry, ssh cannot | Same as above. |
-| GUI dialog wanted but got curses, or the reverse | `pinentry-auto` guessed wrong | `set -x PINENTRY_USER_DATA gui` (or `tty`) in that shell. See section 2. |
-| `ssh-add -L`: `The agent has no identities` | Card missing, or wrong agent | Check `gpg --card-status` and `echo $SSH_AUTH_SOCK`. |
-| `gpg: selecting card failed: No such device` | Card unplugged, or `pcscd` holds it (after `ykman`, `yubico-piv-tool`) | Replug, or `sudo systemctl stop pcscd; gpgconf --kill scdaemon`. |
-| `ykman` cannot connect to the card | scdaemon holds the USB device | `gpgconf --kill scdaemon`, run `ykman`, carry on (scdaemon restarts on demand). |
-| Unexpected repeat PIN prompts | Something switched applet on the key (PIV, OTP tools) | Expected after `ykman`; `scdaemon.conf` disables PIV probing by GnuPG itself. |
-| Card wedged after suspend or replug | scdaemon lost the device | `gpgconf --kill scdaemon` or `gpg-connect-agent 'scd reset' /bye`. |
-| `gpg: signing failed: No secret key` with a different YubiKey | Stubs point at the other card's serial | `gpg-connect-agent 'scd serialno' 'learn --force' /bye` |
-| No prompt and it just hangs | Key has a touch policy and is waiting | Touch the key. |
+GnuPG no longer logs in or signs. `~/.gnupg/gpg.conf` stays so its old
+signatures can still be checked, and anything encrypted to it opened, with
+the YubiKey's OpenPGP part as before; to decrypt in a terminal, tell it
+which one: `GPG_TTY=$(tty) gpg --decrypt <file>`. Keep its public key on GitHub,
+Codeberg and the keyservers, so the commits it signed stay verified. If it
+is ever revoked, revoke it as no longer used, not as compromised, or its
+old signatures stop counting; keep the revocation certificate from
+`~/.gnupg/openpgp-revocs.d/` somewhere safe.
 
-Useful commands (the `journalctl`/`systemctl` ones are systemd only):
+## Moving from GnuPG to the SSH key
 
-```fish
-journalctl --user -u gpg-agent -f                       # agent + scdaemon log
-gpg-connect-agent 'getinfo std_startup_env' /bye        # where SSH pinentries go
-gpg-connect-agent 'scd getinfo reader_list' /bye        # readers scdaemon sees
-gpgconf --kill all                                      # restart everything
-echo GETPIN | pinentry-auto                             # test the pinentry directly
-systemctl --user list-units '*ssh*' '*gpg*' '*gcr*'     # who is running
-```
+Once, in this order, so that nothing locks me out:
 
-For more detail from scdaemon, temporarily add to `scdaemon.conf`:
+1. Make the key and register it everywhere, as above, while GnuPG still
+   logs in. Add its line to `allowed_signers` and commit that.
+2. Try it on its own, past gpg-agent:
+   `ssh -o IdentityAgent=none -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519_sk -T git@github.com`,
+   and the same for `codeberg.org`.
+3. On each machine, check that `ssh -V` says 9.9 or later, as older ssh
+   refuses the new config and connects nowhere; then pull the dotfiles. Where the YubiKey cannot reach, set
+   the machine up as above straight after, and stop there.
+4. Elsewhere, stop gpg-agent answering for SSH, as it keeps its old
+   settings and keys until stopped:
+   `gpgconf --kill gpg-agent` and
+   `systemctl --user mask --now gpg-agent-ssh.socket`. Where a login file
+   sets `SSH_AUTH_SOCK` to gpg-agent's socket
+   (`grep -r SSH_AUTH_SOCK ~/.config/environment.d ~/.pam_environment`),
+   remove it there, then `systemctl --user unset-environment SSH_AUTH_SOCK`.
+   Agents masked for gpg-agent (`ssh-agent`, `gcr-ssh-agent`) can stay
+   masked: ssh needs none. Restart tmux, whose new panes keep the old
+   variable, and open new shells. Close any connection an earlier
+   connection-sharing setting left open: `ssh -O exit <host>`.
+5. Delete what is left on those machines: `~/.gnupg/pinentry-auto.local` and
+   `~/.gnupg/sshcontrol`.
+6. Check: `ssh-add -L` lists no keys, and `ssh -v -T git@github.com` and
+   `ssh -v -T git@codeberg.org` log in with `id_ed25519_sk`.
+7. Remove GnuPG's authentication key from the places in the table, but for
+   a machine still logging in with it as above. Leave its signing key.
 
-```
-log-file /tmp/scdaemon.log
-debug-level guru
-```
+## When a new YubiKey arrives
 
-(remove afterwards: the log includes APDUs).
+- **A spare or a replacement of the same kind:** make and register a key on
+  it as above, named for it. For a replacement, retire the old one as
+  above.
+- **One with post-quantum keys** (Yubico's has ML-DSA in FIDO2): SSH can use
+  that only once OpenSSH has a security-key type for it, listed by
+  `ssh -Q key | grep -i mldsa` as an `sk-` type, and GitHub and Codeberg
+  accept it for logging in and signing. Until then, make an `ed25519-sk`
+  key on it as above. Once they do:
+  1. Make a key of the new type on each YubiKey; register it everywhere
+     next to the `ed25519-sk` ones.
+  2. Point ssh at it with `IdentityFile` in `~/.ssh/config`, as ssh does not
+     try a new type's file by itself, and git with `user.signingKey`.
+  3. Once it works everywhere, retire the `ed25519-sk` keys as above.
+- Either way, check then what is still to confirm above: whether GitHub
+  and Codeberg keep older signatures verified after a key is removed.

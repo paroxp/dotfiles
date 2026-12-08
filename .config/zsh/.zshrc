@@ -58,15 +58,6 @@ unset keymap
 # Selected text and search matches on navy-3, as in fish
 zle_highlight=(region:bg=#243364 isearch:fg=yellow,bg=#243364 paste:none)
 
-# ssh cannot tell gpg-agent which terminal it runs in, so point the agent at
-# this one before every command, as conf.d/gnupg.fish does for fish
-# (GPG_TTY is set by common.sh, below, where there is a terminal).
-autoload -U add-zsh-hook
-_gpg_update_tty() {
-  [[ -n $GPG_TTY ]] && gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
-}
-add-zsh-hook preexec _gpg_update_tty
-
 # Suggestions from history in grey as you type, and the command line in
 # colour, as fish does. Right arrow or End takes the suggestion, Alt+Right
 # one word of it. Each is a package (zsh-autosuggestions,
@@ -103,5 +94,5 @@ ZSH_HIGHLIGHT_STYLES=(
 _zsh_plugin zsh-syntax-highlighting
 unfunction _zsh_plugin
 
-# Shared with bash: PATH, GnuPG, aliases, environment, tmux picker
+# Shared with bash: PATH, aliases, environment, tmux picker
 source ~/.config/shell/common.sh
