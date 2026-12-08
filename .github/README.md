@@ -231,6 +231,10 @@ Claude Code, OpenCode, Codex and Antigravity load the shared
 `~/.config/ai/AGENTS.md` through tracked symlinks. If `CODEX_HOME` points
 somewhere else, link it there too.
 
+Claude Code compacts a conversation at 400,000 tokens rather than near the
+end of its 1M window, since everything held is paid for again on every
+turn; `/compact <what to keep>` does it sooner, and keeps what is named.
+
 Claude Code and OpenCode carry the same rules: ask before any push
 (`git *push*`, `config *push*`), refuse skipping hooks or signing, and ask
 before agent settings change. Codex and Antigravity get only the shared

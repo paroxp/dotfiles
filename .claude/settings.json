@@ -89,6 +89,7 @@
     }
   },
   "effortLevel": "medium",
+  "autoCompactWindow": 400000,
   "advisorModel": "fable",
   "theme": "auto",
   "switchModelsOnFlag": true,
