@@ -234,6 +234,9 @@ somewhere else, link it there too.
 Claude Code compacts a conversation at 400,000 tokens rather than near the
 end of its 1M window, since everything held is paid for again on every
 turn; `/compact <what to keep>` does it sooner, and keeps what is named.
+An agent it starts cannot start agents of its own
+(`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`), so one delegated task does not
+grow into a tree of agents each reading the same files again.
 
 Claude Code and OpenCode carry the same rules: ask before any push
 (`git *push*`, `config *push*`), refuse skipping hooks or signing, and ask
