@@ -1,6 +1,16 @@
 # Shared by bash and zsh; sourced at the end of ~/.bashrc and
 # ~/.config/zsh/.zshrc. fish has its own equivalents in ~/.config/fish/.
 
+# The user's own commands (these dotfiles' scripts, pipx, Claude Code), ahead
+# of the system's, as conf.d/00-local-bin.fish does for fish. Before asdf, so
+# its shims below still come first.
+local_bin="$HOME/.local/bin"
+case ":$PATH:" in
+  *":$local_bin:"*) ;;
+  *) export PATH="$local_bin:$PATH" ;;
+esac
+unset local_bin
+
 # asdf: put its shims first on PATH, as conf.d/asdf.fish does for fish
 asdf_shims="${ASDF_DATA_DIR:-$HOME/.asdf}/shims"
 case ":$PATH:" in

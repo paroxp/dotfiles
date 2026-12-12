@@ -378,6 +378,12 @@ snippet, which runs `flatpak --installations` (about 0.1 s) in every fish,
 scripts included. It runs that snippet only when the login session has not
 already put flatpak's directories on `XDG_DATA_DIRS`.
 
+fish, bash and zsh put `~/.local/bin` on `PATH`, ahead of the system's
+directories, so the scripts here and tools installed there (pipx, Claude
+Code) run by name. asdf's shims still come first. bash and zsh do it in
+`.config/shell/common.sh`, fish in `.config/fish/conf.d/00-local-bin.fish`,
+whose name makes fish run it before `asdf.fish`.
+
 ## Colours
 
 Everything uses one terminal palette, "Prism": navy background, a spectrum
