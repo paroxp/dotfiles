@@ -401,7 +401,8 @@ word). Tab opens a menu of completions with their descriptions, and Up and
 Down find earlier commands that start with what is typed. In zsh, bash and
 fish alike, Tab only completes, moving through the options when pressed
 again (Shift+Tab goes back); the grey suggestion is taken with Right, End
-or Alt+Right. The fish
+or Alt+Right. In zsh, Ctrl+Left and Ctrl+Right move by word like
+Alt+Left and Alt+Right in both vi insert and command mode. The fish
 configuration is kept for machines that still use it.
 
 `.config/fish/conf.d/flatpak.fish` stands in for the flatpak package's fish

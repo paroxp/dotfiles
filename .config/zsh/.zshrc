@@ -39,12 +39,13 @@ bindkey -v '^?' backward-delete-char
 # Switch to normal mode on Esc after 10 ms instead of 400 ms
 KEYTIMEOUT=1
 
-# Alt+Left / Alt+Right move a word back / forward and Alt+Backspace deletes
-# one, as in fish, bash and nvim. Like them, stop at / inside paths.
+# Alt or Ctrl with Left / Right moves by word. Alt+Backspace deletes one.
+# Stop at / inside paths. Bind the full Ctrl sequences so their final D
+# and C cannot become vi commands that cut the rest of the line.
 WORDCHARS=${WORDCHARS//\/}
 for keymap in viins vicmd; do
-  bindkey -M $keymap '^[[1;3D' backward-word
-  bindkey -M $keymap '^[[1;3C' emacs-forward-word
+  bindkey -M $keymap '^[[1;3D' backward-word '^[[1;5D' backward-word
+  bindkey -M $keymap '^[[1;3C' emacs-forward-word '^[[1;5C' emacs-forward-word
   bindkey -M $keymap '^[^?' backward-kill-word
   # Home and End, in what terminals and tmux send for them
   bindkey -M $keymap '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-line
