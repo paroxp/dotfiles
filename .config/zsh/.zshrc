@@ -31,31 +31,26 @@ autoload -U up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
 
+# Use one non-modal keymap even with EDITOR=nvim. Select it before fzf
+# installs its history, file and directory shortcuts.
+bindkey -e
 eval "$(starship init zsh)"
 source <(fzf --zsh)
 
-set -o vi
-bindkey -v '^?' backward-delete-char
-# Switch to normal mode on Esc after 10 ms instead of 400 ms
-KEYTIMEOUT=1
-
-# Alt or Ctrl with Left / Right moves by word. Alt+Backspace deletes one.
-# Stop at / inside paths. Bind the full Ctrl sequences so their final D
-# and C cannot become vi commands that cut the rest of the line.
+# Alt or Ctrl with Left / Right moves by word. Stop at / inside paths.
 WORDCHARS=${WORDCHARS//\/}
-for keymap in viins vicmd; do
-  bindkey -M $keymap '^[[1;3D' backward-word '^[[1;5D' backward-word
-  bindkey -M $keymap '^[[1;3C' emacs-forward-word '^[[1;5C' emacs-forward-word
-  bindkey -M $keymap '^[^?' backward-kill-word
-  # Home and End, in what terminals and tmux send for them
-  bindkey -M $keymap '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-line
-  bindkey -M $keymap '^[[F' end-of-line '^[OF' end-of-line '^[[4~' end-of-line
-  bindkey -M $keymap '^[[A' up-line-or-beginning-search
-  bindkey -M $keymap '^[OA' up-line-or-beginning-search
-  bindkey -M $keymap '^[[B' down-line-or-beginning-search
-  bindkey -M $keymap '^[OB' down-line-or-beginning-search
-done
-unset keymap
+bindkey '^[[1;3D' backward-word '^[[1;5D' backward-word
+bindkey '^[[1;3C' emacs-forward-word '^[[1;5C' emacs-forward-word
+bindkey '^[^?' backward-kill-word
+
+# Home and End, in what terminals and tmux send for them
+bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-line
+bindkey '^[[F' end-of-line '^[OF' end-of-line '^[[4~' end-of-line
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+bindkey '^[OB' down-line-or-beginning-search
+
 # Selected text and search matches on navy-3, as in fish
 zle_highlight=(region:bg=#243364 isearch:fg=yellow,bg=#243364 paste:none)
 

@@ -213,6 +213,12 @@ It stays out of the way inside tmux, nvim's `:terminal`, VS Code's terminal and
 shells started from a shell that already asked. To skip it, set `NO_TMUX=1`
 in the environment.
 
+tmux uses Emacs keys in prompts and copy mode. The prefix is Ctrl+B.
+Press it twice to send Ctrl+B to the application. Ctrl+A, Ctrl+H, Ctrl+K
+and Ctrl+L go straight to the pane. Use prefix then `p` or `n` to change
+windows and Alt+H/J/K/L to select panes. After changing from the old
+prefix, use Ctrl+A then `r` once to reload the configuration.
+
 ## How the agents are used
 
 `~/.local/bin/agent-usage` reads OpenCode's own records and reports, per role
@@ -401,9 +407,11 @@ word). Tab opens a menu of completions with their descriptions, and Up and
 Down find earlier commands that start with what is typed. In zsh, bash and
 fish alike, Tab only completes, moving through the options when pressed
 again (Shift+Tab goes back); the grey suggestion is taken with Right, End
-or Alt+Right. In zsh, Ctrl+Left and Ctrl+Right move by word like
-Alt+Left and Alt+Right in both vi insert and command mode. The fish
-configuration is kept for machines that still use it.
+or Alt+Right. Zsh uses non-modal Emacs editing. Ctrl+Left and Ctrl+Right
+move by word like Alt+Left and Alt+Right. Ctrl+A and Ctrl+E jump to the
+start and end of the line. Ctrl+K cuts to the end, Ctrl+Y restores the
+cut text and Ctrl+L redraws the screen. The fish configuration is kept
+for machines that still use it.
 
 `.config/fish/conf.d/flatpak.fish` stands in for the flatpak package's fish
 snippet, which runs `flatpak --installations` (about 0.1 s) in every fish,
