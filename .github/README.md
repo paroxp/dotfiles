@@ -188,8 +188,9 @@ anywhere else, and its permission rules hold the edit tools. Say:
 > out if I have nothing for it, and where one exists, ask only whether to
 > change it. Give me the text for files under `~/.ssh` and `~/.gnupg`, and
 > any line missing from `~/.dotfiles/info/exclude`, for me to add. Change
-> no tracked file and run nothing with `sudo`. Then go through YUBIKEY.md
-> with me.
+> no tracked file and run nothing with `sudo`. Walk me through YUBIKEY.md.
+> Leave authentication to me outside this session. Never request PINs or
+> raw card logs.
 
 Claude Code may not read or edit `~/.ssh` or `~/.gnupg`, and the pinentry
 file is run for every graphical PIN request, so those stay yours to write.

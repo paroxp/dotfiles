@@ -211,15 +211,23 @@ journalctl --user -u gpg-agent -f                       # agent + scdaemon log
 gpg-connect-agent 'getinfo std_startup_env' /bye        # where SSH pinentries go
 gpg-connect-agent 'scd getinfo reader_list' /bye        # readers scdaemon sees
 gpgconf --kill all                                      # restart everything
-echo GETPIN | pinentry-auto                             # test the pinentry directly
+printf 'GETINFO flavor\nBYE\n' | pinentry-auto          # identify the backend without a PIN
 systemctl --user list-units '*ssh*' '*gpg*' '*gcr*'     # who is running
 ```
 
-For more detail from scdaemon, temporarily add to `scdaemon.conf`:
+A direct PIN request prints the answer to standard output. Use the flavour
+check above to identify the backend. Do real authentication yourself, away
+from terminal recordings and agent sessions.
+
+For a detailed scdaemon trace, create a private directory with `mktemp -d`
+and use the absolute path it prints in place of `/private/directory` below.
+Temporarily add these lines to `scdaemon.conf`.
 
 ```
-log-file /tmp/scdaemon.log
+log-file /private/directory/scdaemon.log
 debug-level guru
 ```
 
-(remove afterwards: the log includes APDUs).
+The log includes raw card traffic (APDUs). Keep it out of commits and chat.
+Remove the two settings, restart scdaemon and delete the private trace when
+finished.

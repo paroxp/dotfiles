@@ -12,10 +12,10 @@ gui="pinentry-mac pinentry-x11 pinentry-gnome3 pinentry-qt pinentry-qt5 pinentry
 tty="pinentry-curses pinentry-tty pinentry"
 
 case "$PINENTRY_USER_DATA" in
-  tty|curses) mode=tty ;;
+  tty|curses) mode='tty' ;;
   gui) mode=gui ;;
   *)
-    mode=tty
+    mode='tty'
     if [ "$(uname -s)" = Darwin ]; then
       mode=gui
     else
@@ -48,16 +48,18 @@ if [ "$mode" = gui ]; then
   # say) names it in a per-machine file, which may exec it. The file is
   # sourced, so it is run as code: it is taken only if it is a regular file,
   # not a link, and it and its directory are ours and nobody else can write
-  # them, so no one else can put another file in its place. find prints a
-  # path only when neither group nor others may write it, so a find that
-  # fails leaves the file unread.
+  # them, so no one else can put another file in its place. By default
+  # find tests a link itself, so a link cannot match -type f.
+  private_path() {
+    match=$(find "$1" -prune -type "$2" -user "$owner" ! -perm -0020 ! -perm -0002 -print) &&
+      [ -n "$match" ]
+  }
   hook_dir=${GNUPGHOME:-$HOME/.gnupg}
+  case "$hook_dir" in /*) ;; *) hook_dir=./$hook_dir ;; esac
   local_hook=$hook_dir/pinentry-auto.local
   if [ -e "$local_hook" ] || [ -L "$local_hook" ]; then
-    if [ -O "$hook_dir/." ] &&
-      [ -n "$(find "$hook_dir/." -prune ! -perm -0020 ! -perm -0002 -print 2>/dev/null)" ] &&
-      [ ! -L "$local_hook" ] && [ -f "$local_hook" ] && [ -O "$local_hook" ] &&
-      [ -n "$(find "$local_hook" ! -perm -0020 ! -perm -0002 -print 2>/dev/null)" ]; then
+    if owner=$(id -un) && private_path "$hook_dir/." d && private_path "$local_hook" f; then
+      # shellcheck source=pinentry-auto.local
       . "$local_hook"
     else
       echo "pinentry-auto: ignoring $local_hook: it must be a regular file, and" \
