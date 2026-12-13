@@ -401,9 +401,10 @@ already put flatpak's directories on `XDG_DATA_DIRS`.
 
 fish, bash and zsh put `~/.local/bin` on `PATH`, ahead of the system's
 directories, so the scripts here and tools installed there (pipx, Claude
-Code) run by name. asdf's shims still come first. bash and zsh do it in
-`.config/shell/common.sh`, fish in `.config/fish/conf.d/00-local-bin.fish`,
-whose name makes fish run it before `asdf.fish`.
+Code) run by name. asdf's shims come first. At startup each shell puts
+these two directories in order once, even if it inherited either one.
+Other directories keep their order. bash and zsh do this in
+`.config/shell/common.sh`, fish in `.config/fish/conf.d/asdf.fish`.
 
 ## Colours
 
