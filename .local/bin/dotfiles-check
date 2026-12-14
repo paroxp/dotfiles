@@ -212,7 +212,7 @@ def check_pins():
         calls.write_text("")
         workflow.write_text(source)
         try:
-            output = run(checker, workflow, *extra, PATH=f"{home}:{os.environ['PATH']}",
+            output = run(checker, workflow.name, *extra, PATH=f"{home}:{os.environ['PATH']}",
                          stderr=subprocess.STDOUT)
             code = 0
         except subprocess.CalledProcessError as error:
@@ -230,6 +230,12 @@ def check_pins():
     require(not calls.read_text(), "pin checker inspected a shell command")
     verify("jobs: [", 1, "cannot read workflow")
     verify(job + "      - uses: actions/checkout@main", 1, "cannot read workflow", "missing.yml")
+    (home / "linked.yml").symlink_to(workflow.name)
+    (home / "linked-dir").symlink_to(".", target_is_directory=True)
+    os.mkfifo(home / "pipe.yml")
+    for path in ("linked.yml", "linked-dir/example.yml", "pipe.yml"):
+        verify(job + "      - uses: actions/checkout@main", 1, "cannot read workflow", path)
+    verify(job + "      - run: true\n#" + "x" * (1024 * 1024), 1, "cannot read workflow")
     print("Workflow pin checker passed with mock gh")
 
 

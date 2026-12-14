@@ -422,12 +422,13 @@ for existing project configuration before linking, and keep per-user links
 out of the project diff if they are only for your installation. Enable
 language-server plugins per project.
 
-Claude Code runs Bash in a sandbox. It writes only in the folder it was
-started in, never to agent settings or these dotfiles' repository; it cannot
-read `~/.ssh`, `~/.gnupg`, cloud credentials or the agents' own sign-ins; and
-it reaches only GitHub, Codeberg and crates.io without asking. `gh`'s token
-stays readable, for pull requests, and any allowed host can receive data, so
-the sandbox narrows what a misled agent can do. The Read tool has matching
+Claude Code runs Bash in a sandbox. It writes only in the folder it
+started in and blocks writes to agent settings and the dotfiles repository.
+It restricts reads of private paths including SSH, GnuPG, cloud and agent
+credentials. Blocking `~/.config/gh/hosts.yml` can prevent file-backed
+GitHub CLI sign-in. Credentials from the environment or an accessible
+keyring may still work. Any allowed host can receive data, including
+GitHub, Codeberg and crates.io. The Read tool has matching
 denials for the sandbox's private paths. Edit rules deny changes under
 `~/.ssh` and `~/.gnupg` and ask before editing the other per-machine files.
 Claude Code refuses to start without `bubblewrap` and `socat`; `/sandbox`

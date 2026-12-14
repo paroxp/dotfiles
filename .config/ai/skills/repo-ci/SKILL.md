@@ -186,8 +186,9 @@ resolve each pin's tag with `gh api repos/OWNER/REPO/git/ref/tags/TAG`
 The script uses Python isolated mode so imports cannot come from the
 repository under review. Check with `python3 -I -c "import yaml"`. Use a
 trusted virtual environment with PyYAML or the system `python3-yaml`
-package. Unreadable files, malformed workflows and unsupported merge keys
-stop the check before any API calls.
+package. Use regular workflow files up to 1 MiB each on Linux or macOS.
+The checker rejects linked paths, unreadable files, malformed YAML and
+unsupported merge keys before making API calls.
 
 The script prints a status per pin: `OK`, `LOCKED`, `MISMATCH` with the
 tag's actual commit, `NO-TAG` for a SHA without a version comment,

@@ -21,6 +21,10 @@
 set -euo pipefail
 
 if (( $# == 0 )); then
+  if [[ -L .github || -L .github/workflows ]]; then
+    echo "verify-pins: refusing linked workflow directory" >&2
+    exit 1
+  fi
   shopt -s nullglob
   set -- .github/workflows/*.yml .github/workflows/*.yaml
 fi
@@ -30,6 +34,10 @@ if (( $# == 0 )); then
 fi
 
 lockfile=.github/workflows/actions.lock
+if [[ -L .github || -L .github/workflows || -L $lockfile || ( -e $lockfile && ! -f $lockfile ) ]]; then
+  echo "verify-pins: refusing linked or nonregular lockfile path" >&2
+  exit 1
+fi
 status=0
 seen=$'\n'
 
@@ -96,11 +104,35 @@ latest_release() { # repo -> "tag<TAB>date", or "-<TAB>-"
 # Parse every file before making API requests. A failed command substitution
 # stops the script, unlike a failed producer in a process substitution.
 pins=$(python3 -I - "$@" <<'PY'
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
 import yaml
+
+
+def read_workflow(path):
+    # Open each directory without following links in an untrusted checkout.
+    limit = 1024 * 1024
+    parents = path.parent.parts[1:] if path.is_absolute() else path.parent.parts
+    directory = os.open(path.anchor or ".", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in parents:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    finally:
+        os.close(directory)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("expected a regular file")
+        data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("workflow exceeds 1 MiB")
+        return data.decode("utf-8-sig")
 
 
 def mapping(node):
@@ -128,7 +160,7 @@ def emit(fields, source):
         raise ValueError("expected a remote action with a ref")
     # Compose keeps source offsets without constructing arbitrary YAML objects.
     # A release tag must follow the scalar on the same source line.
-    match = re.match(r"[ \t]+#[ \t]*([^\s]+)", source[node.end_mark.index:])
+    match = re.compile(r"[ \t]+#[ \t]*([^\s]+)").match(source, node.end_mark.index)
     tag = match[1] if match else ""
     if tag and not re.fullmatch(r"[!-~]+", tag):
         raise ValueError("invalid version comment")
@@ -137,7 +169,7 @@ def emit(fields, source):
 
 for filename in sys.argv[1:]:
     try:
-        source = Path(filename).read_text(encoding="utf-8-sig")
+        source = read_workflow(Path(filename))
         workflow = mapping(yaml.compose(source, Loader=yaml.BaseLoader))
         jobs = mapping(workflow.get("jobs"))
         if not jobs:
