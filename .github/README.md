@@ -496,6 +496,8 @@ directories, so the scripts here and tools installed there (pipx, Claude
 Code) run by name. asdf's shims come first. At startup each shell puts
 these two directories in order once, even if it inherited either one.
 Other directories keep their order. Both shells use `.config/shell/common.sh`.
+Git ignores your personal `~/.tool-versions` in the dotfiles checkout.
+Project `.tool-versions` files can be committed with the project.
 
 ## Colours
 

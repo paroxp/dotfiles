@@ -73,9 +73,6 @@ $RECYCLE.BIN/
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,linux,macos
 
-# asdf
-.tool-versions
-
 # AI agents: what is personal or made as they run, never shared. Files a
 # project shares on purpose (AGENTS.md, CLAUDE.md, .claude/settings.json,
 # .agents/) are not ignored, or new ones there would be left out unseen.

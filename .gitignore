@@ -2,6 +2,7 @@
 # here and leave the ignore file for all projects in .config/git/ignore.
 /.dotfiles/
 /.dotfiles-backup/
+/.tool-versions
 /.config/git/config.local
 /.config/shell/local.sh
 /.config/fish/local.fish

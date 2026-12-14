@@ -245,7 +245,7 @@ def check_git():
     run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config", "--list", "--name-only")
     (home / ".gitignore").write_bytes((ROOT / ".gitignore").read_bytes())
     private = {
-        ".ssh/config.local", ".gnupg/pinentry-auto.local", ".config/git/config.local", ".config/tmux/local.conf",
+        ".tool-versions", ".ssh/config.local", ".gnupg/pinentry-auto.local", ".config/git/config.local", ".config/tmux/local.conf",
         ".config/fish/local.fish", ".config/shell/local.sh", ".config/zsh/.histfile", ".bash_history",
         ".local/share/fish/fish_history", ".claude/.credentials.json", ".claude/projects/demo/session.jsonl",
         ".codex/auth.json", ".codex/config.toml", ".codex/sessions/demo.jsonl", ".local/share/opencode/auth.json",
@@ -260,6 +260,12 @@ def check_git():
     require(run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config",
                 "interactive.diffFilter").strip() == "delta --color-only",
             "Git interactive.diffFilter must be delta --color-only")
+    project = home / "project"
+    run("git", "init", "-q", project)
+    (project / ".tool-versions").touch()
+    visible = run("git", "-C", project, "-c", f"core.excludesFile={ROOT / '.config/git/ignore'}",
+                  "ls-files", "--others", "--exclude-standard", "--", ".tool-versions")
+    require(visible.strip() == ".tool-versions", "project tool versions must be visible to Git")
     print("Git configuration and private path exclusions passed")
 
 
