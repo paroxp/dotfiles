@@ -187,8 +187,9 @@ The script uses Python isolated mode so imports cannot come from the
 repository under review. Check with `python3 -I -c "import yaml"`. Use a
 trusted virtual environment with PyYAML or the system `python3-yaml`
 package. Use regular workflow files up to 1 MiB each on Linux or macOS.
-The checker rejects linked paths, unreadable files, malformed YAML and
-unsupported merge keys before making API calls.
+The checker rejects linked paths, unreadable files, malformed YAML,
+aliases and merge keys before making API calls. It accepts up to 1,000
+unique pin records per run, at most 4,096 bytes each and 1 MiB in total.
 
 The script prints a status per pin: `OK`, `LOCKED`, `MISMATCH` with the
 tag's actual commit, `NO-TAG` for a SHA without a version comment,

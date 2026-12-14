@@ -228,6 +228,11 @@ def check_pins():
     verify(job + f'      - uses: "actions/checkout@{sha}" # v1.2.3', 0, "OK\t")
     verify(job + "      - run: |\n          uses: example/repo@main", 0)
     require(not calls.read_text(), "pin checker inspected a shell command")
+    aliases = "jobs:\n  first:\n    steps: &steps\n      - uses: actions/checkout@main\n"
+    verify(aliases + "".join(f"  job{i}: {{steps: *steps}}\n" for i in range(20)),
+           1, "cannot read workflow")
+    verify(job + "".join(f"      - uses: example/repo@v{i}\n" for i in range(1001)),
+           1, "cannot read workflow")
     verify("jobs: [", 1, "cannot read workflow")
     verify(job + "      - uses: actions/checkout@main", 1, "cannot read workflow", "missing.yml")
     (home / "linked.yml").symlink_to(workflow.name)

@@ -39,7 +39,6 @@ if [[ -L .github || -L .github/workflows || -L $lockfile || ( -e $lockfile && ! 
   exit 1
 fi
 status=0
-seen=$'\n'
 
 valid_repo() {
   local owner name
@@ -113,6 +112,19 @@ from pathlib import Path
 import yaml
 
 
+class WorkflowLoader(yaml.BaseLoader):
+    def compose_node(self, parent, index):
+        # Reusing a steps sequence in many jobs can multiply the work
+        # even when the source file is small.
+        if self.check_event(yaml.AliasEvent):
+            raise ValueError("YAML aliases are unsupported")
+        return super().compose_node(parent, index)
+
+
+pins = {}
+remaining = 1024 * 1024
+
+
 def read_workflow(path):
     # Open each directory without following links in an untrusted checkout.
     limit = 1024 * 1024
@@ -146,7 +158,8 @@ def mapping(node):
     return fields
 
 
-def emit(fields, source):
+def collect(fields, source):
+    global remaining
     if "uses" not in fields:
         return
     node = fields["uses"]
@@ -164,36 +177,45 @@ def emit(fields, source):
     tag = match[1] if match else ""
     if tag and not re.fullmatch(r"[!-~]+", tag):
         raise ValueError("invalid version comment")
-    print(target, tag, sep="\t")
+    # Both fields are ASCII. Account for the tab and newline before
+    # storing each unique record, across all input files.
+    record = f"{target}\t{tag}"
+    if record in pins:
+        return
+    remaining -= len(record) + 1
+    if remaining < 0 or len(record) > 4096 or len(pins) >= 1000:
+        raise ValueError("workflow pin limit exceeded")
+    pins[record] = None
 
 
 for filename in sys.argv[1:]:
     try:
         source = read_workflow(Path(filename))
-        workflow = mapping(yaml.compose(source, Loader=yaml.BaseLoader))
+        workflow = mapping(yaml.compose(source, Loader=WorkflowLoader))
         jobs = mapping(workflow.get("jobs"))
         if not jobs:
             raise ValueError("missing jobs")
         for job in jobs.values():
             fields = mapping(job)
-            emit(fields, source)
+            collect(fields, source)
             if "steps" in fields:
                 steps = fields["steps"]
                 if not isinstance(steps, yaml.SequenceNode):
                     raise ValueError("expected a list of steps")
                 for step in steps.value:
-                    emit(mapping(step), source)
+                    collect(mapping(step), source)
     except (OSError, ValueError, yaml.YAMLError, RecursionError) as error:
         # YAML exceptions may include private lines from the workflow.
         sys.exit(f"verify-pins: cannot read workflow {ascii(filename)} ({type(error).__name__})")
+
+for record in pins:
+    print(record)
 PY
 )
 
 printf 'STATUS\tTARGET\tPINNED\tPINNED_DATE\tLATEST\tLATEST_DATE\n'
 while IFS=$'\t' read -r target comment; do
   [[ -n $target ]] || continue
-  [[ $seen == *$'\n'"$target $comment"$'\n'* ]] && continue
-  seen+="$target $comment"$'\n'
   name=${target%@*}
   ref=${target##*@}
   repo=$(cut -d/ -f1-2 <<<"$name")
