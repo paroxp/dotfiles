@@ -249,13 +249,28 @@ def check_editors():
         then for i = 0, 15 do io.write(vim.g["terminal_color_" .. i], " ") end end"""
     actual = run("nvim", "--headless", "--noplugin", "-i", "NONE", "-n", "+" + lua, "+qa")
     require(actual.lower().split() == expected, "Neovim startup or ANSI palette mismatch")
+
+    socket = home / "tmux.sock"
+    try:
+        tmux_out = run("tmux", "-S", str(socket), "-f", "/dev/null",
+                       "start-server", ";", "source-file", str(ROOT / ".config/tmux/tmux.conf"), ";",
+                       "show-options", "-s", "extended-keys", ";",
+                       "show-options", "-s", "terminal-features", ";",
+                       "show-options", "-g", "set-clipboard")
+    finally:
+        subprocess.run(["tmux", "-S", str(socket), "kill-server"],
+                       cwd=home, env=dict(HOME=str(home), PATH=os.environ["PATH"]),
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    require("extended-keys on" in tmux_out and "set-clipboard external" in tmux_out
+            and "extkeys" in tmux_out,
+            f"tmux configuration check failed: {tmux_out!r}")
     print("Editor and terminal settings and all 16 ANSI colours passed")
 
 
 if __name__ == "__main__":
     require(ROOT != Path.home().resolve() and (ROOT / ".git").exists(),
             "run from the root of an isolated checkout")
-    for tool in ("git", "bash", "sh", "fish", "zsh", "nvim", "shellcheck"):
+    for tool in ("git", "bash", "sh", "fish", "zsh", "nvim", "tmux", "shellcheck"):
         require(shutil.which(tool), f"{tool} is required")
     with tempfile.TemporaryDirectory() as directory:
         home = Path(directory)

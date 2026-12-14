@@ -5,6 +5,10 @@
 font-family = JetBrains Mono
 font-size = 12
 
+# On macOS, let Left Option act as Alt (word movement, tmux pane switching)
+# while keeping Right Option free for accented characters.
+macos-option-as-alt = left
+
 # Breathing room so text doesn't sit on the window edge
 window-padding-x = 12
 window-padding-y = 8

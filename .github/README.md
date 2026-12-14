@@ -109,8 +109,10 @@ ln -s ~/.config/Code/User/settings.json \
 ```
 
 `.config/fontconfig/fonts.conf` only affects Linux: macOS uses CoreText, so
-install the fonts with the casks above. The YubiKey steps are in
-[YUBIKEY.md](YUBIKEY.md).
+install the fonts with the casks above. Ghostty sets
+`macos-option-as-alt = left` so Left Option drives `Alt` shortcuts (word
+movement, tmux panes) while Right Option stays free for accented characters.
+The YubiKey steps are in [YUBIKEY.md](YUBIKEY.md).
 
 ## Everyday use
 
@@ -143,7 +145,7 @@ Rules of thumb:
 ## Checking a checkout
 
 From the root of a trusted, isolated checkout run `.local/bin/dotfiles-check`.
-It needs Python 3.11 or newer, Git, sh, bash, zsh, fish, Neovim and
+It needs Python 3.11 or newer, Git, sh, bash, zsh, fish, Neovim, tmux and
 ShellCheck. It runs offline with a temporary home, mock pinentry programs
 and synthetic OpenCode records. It checks shell syntax and path order,
 private file exclusions, AI rules and prompt links, editor configuration,
@@ -213,7 +215,11 @@ It stays out of the way inside tmux, nvim's `:terminal`, VS Code's terminal and
 shells started from a shell that already asked. To skip it, set `NO_TMUX=1`
 in the environment.
 
-tmux uses Emacs keys in prompts and copy mode. The prefix is Ctrl+B.
+tmux uses Emacs keys in prompts and copy mode, passes extended keys (such as
+Shift+Enter) through to terminal applications, copies tmux selections via
+OSC 52 (`set-clipboard external`, without letting inner pane processes write
+to the host clipboard) and marks a zoomed pane with `[Z]` in the status line.
+The prefix is Ctrl+B.
 Press it twice to send Ctrl+B to the application. Ctrl+A, Ctrl+H, Ctrl+K
 and Ctrl+L go straight to the pane. Use prefix then `p` or `n` to change
 windows and Alt+H/J/K/L to select panes. After changing from the old
