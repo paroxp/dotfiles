@@ -158,11 +158,9 @@ terminal configuration, the shared palette and `agent-usage --self-test`,
 plus `betterleaks` when installed. It checks the tracked rules statically.
 Live client enforcement and hardware need separate checks.
 
-`.woodpecker/check.yaml` runs `dotfiles-check` and a checksum-verified,
-redacted `betterleaks` scan on Codeberg's Woodpecker CI (`ci.codeberg.org`)
-once the repository is enabled there (keep Woodpecker's external-PR approval
-gate enabled and expose no secrets to `pull_request` runs). To scan staged
-changes locally before a commit, run `betterleaks git --staged`.
+Review the staged paths with `config diff --cached --name-only` before
+committing. In a regular checkout, `betterleaks git --staged --redact`
+scans the staged changes without printing secret values.
 
 ## Per-machine settings
 
@@ -458,7 +456,7 @@ are the exception and keep CRLF.
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
 | AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.config/ai/agents/`, `.config/ai/skills/`, `.agents/skills`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
-| CI | `.woodpecker/check.yaml`, `.local/bin/dotfiles-check` |
+| Local checks | `.local/bin/dotfiles-check` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
 The shell configuration expects these to be installed, and shells print errors
