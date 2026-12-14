@@ -5,6 +5,7 @@
 	ll = "log --pretty=format:\"%C(yellow)%h%Cred%d\\ %Creset%s%Cblue\\ [%cn]\" --decorate --numstat"
 	ls = "log --pretty=format:\"%C(green)%h\\ %C(yellow)[%ad]%Cred%d\\ %Creset%s%Cblue\\ [%cn]\" --decorate --date=relative"
 	pushf = "push --force-with-lease"
+	recent-branches = "for-each-ref --count=15 --sort=-committerdate refs/heads/ --format='%(refname:short)'"
 
 [color]
 	ui = "auto"
@@ -14,10 +15,19 @@
 
 [core]
 	editor = "nvim"
+	pager = "delta"
 	whitespace = "trailing-space,space-before-tab"
+
+[delta]
+	dark = true
+	line-numbers = true
+	navigate = true
 
 [diff]
 	algorithm = "histogram"
+
+[interactive]
+	diffFilter = "delta --color-only"
 
 [fetch]
 	prune = "true"

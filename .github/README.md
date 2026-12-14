@@ -61,10 +61,11 @@ chmod 600 ~/.ssh/config ~/.gnupg/*.conf
 ```
 
 On Linux and WSL2, Claude Code needs `bubblewrap` and `socat` for its
-sandbox, and does not start without them (see "AI setup and boundaries"):
+sandbox, and does not start without them (see "AI setup and boundaries");
+Git uses `git-delta` as its diff pager:
 
 ```sh
-sudo apt install bubblewrap socat
+sudo apt install bubblewrap socat git-delta
 ```
 
 zsh is the shell to use. For its colours and suggestions as you type, and to
@@ -87,7 +88,7 @@ configuration expects:
 
 ```sh
 brew install starship fzf neovim tmux asdf gnupg pinentry-mac ripgrep \
-  zsh-syntax-highlighting zsh-autosuggestions
+  git-delta zsh-syntax-highlighting zsh-autosuggestions
 brew install --cask ghostty font-jetbrains-mono font-inter
 ```
 
@@ -168,7 +169,7 @@ there can stay. Ignore rules cannot protect files already tracked. Check
 
 | Tool | Local file | What to ask on a new machine |
 |---|---|---|
-| Git | `~/.config/git/config.local` | Which email here? Is the YubiKey used here, to sign? |
+| Git | `~/.config/git/config.local` | Which email here? Is the YubiKey used here, to sign? Does another `delta` shadow `git-delta`? |
 | bash, zsh | `~/.config/shell/local.sh` | Anything only this machine needs on `PATH` or in the environment? |
 | fish | `~/.config/fish/local.fish` | The same, for fish |
 | tmux | `~/.config/tmux/local.conf` | Anything different here? |
@@ -181,6 +182,14 @@ For example, to turn off commit signing on a machine without the YubiKey:
 git config --file ~/.config/git/config.local commit.gpgSign false
 git config --file ~/.config/git/config.local tag.gpgSign false
 git config --show-origin commit.gpgSign   # shows which file set it
+```
+
+Or if another tool named `delta` (such as Zed's `~/.local/bin/delta`) sits
+earlier on `PATH` than `git-delta`:
+
+```sh
+git config --file ~/.config/git/config.local core.pager /usr/bin/delta
+git config --file ~/.config/git/config.local interactive.diffFilter "/usr/bin/delta --color-only"
 ```
 
 Avoid `git config --global`: it writes to the tracked `~/.config/git/config`.
@@ -435,7 +444,13 @@ are the exception and keep CRLF.
 
 The shell configuration expects these to be installed, and shells print errors
 at start-up until they are: `starship`, `fzf`, `neovim`, `tmux`, `asdf`,
-`gnupg`. nvim also uses `ripgrep` for `:grep`. `LESS` is set to
+`gnupg`. nvim also uses `ripgrep` for `:grep`. Git uses `delta` (`git-delta`)
+for syntax-highlighted diffs (`n`/`N` jumps between files;
+`git -c delta.side-by-side=true diff` for side-by-side; `git recent-branches`
+lists the 15 most recently touched local branches); if another tool named
+`delta` sits earlier on `PATH` on a machine, point `core.pager` and
+`interactive.diffFilter` at the `git-delta` binary in
+`~/.config/git/config.local` (see "Per-machine settings"). `LESS` is set to
 `--RAW-CONTROL-CHARS --mouse --wheel-lines=3` across bash, zsh and fish so
 `less`, `man`, `git` and `delta` scroll with the mouse wheel (hold `Shift`
 while dragging to select text inside `less`). zsh takes what fish does

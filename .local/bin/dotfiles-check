@@ -189,6 +189,11 @@ def check_git():
     shared = (".claude/settings.json", ".claude/agents/verify.md", ".codex/local.config.toml", ".ssh/config")
     ignored = set(run("git", "check-ignore", "--", *private, *shared).splitlines())
     require(ignored == private, f"unexpected ignore rules for {sorted(ignored ^ private)}")
+    require(run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config", "core.pager").strip() == "delta",
+            "Git core.pager must be delta")
+    require(run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config",
+                "interactive.diffFilter").strip() == "delta --color-only",
+            "Git interactive.diffFilter must be delta --color-only")
     print("Git configuration and private path exclusions passed")
 
 
