@@ -435,7 +435,10 @@ are the exception and keep CRLF.
 
 The shell configuration expects these to be installed, and shells print errors
 at start-up until they are: `starship`, `fzf`, `neovim`, `tmux`, `asdf`,
-`gnupg`. nvim also uses `ripgrep` for `:grep`. zsh takes what fish does
+`gnupg`. nvim also uses `ripgrep` for `:grep`. `LESS` is set to
+`--RAW-CONTROL-CHARS --mouse --wheel-lines=3` across bash, zsh and fish so
+`less`, `man`, `git` and `delta` scroll with the mouse wheel (hold `Shift`
+while dragging to select text inside `less`). zsh takes what fish does
 unasked from two packages, and works without them: `zsh-syntax-highlighting`
 colours the command line as fish does, and `zsh-autosuggestions` shows an
 earlier command in grey as you type (Right arrow takes it, Alt+Right one

@@ -55,7 +55,7 @@ if [ "$(uname -s)" = Linux ]; then
 fi
 
 export EDITOR="nvim"
-export LESS="-R"
+export LESS="--RAW-CONTROL-CHARS --mouse --wheel-lines=3"
 export FZF_DEFAULT_OPTS="--color=16,prompt:blue,pointer:yellow,hl:yellow,hl+:yellow,marker:green --bind=alt-left:backward-word,alt-right:forward-word"
 
 # Per-machine settings, not tracked

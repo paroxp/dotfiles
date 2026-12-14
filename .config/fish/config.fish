@@ -2,7 +2,7 @@ set fish_greeting
 
 if status is-interactive
   set -gx EDITOR nvim
-  set -gx LESS "-R"
+  set -gx LESS "--RAW-CONTROL-CHARS --mouse --wheel-lines=3"
   set -gx FZF_DEFAULT_OPTS "--color=16,prompt:blue,pointer:yellow,hl:yellow,hl+:yellow,marker:green --bind=alt-left:backward-word,alt-right:forward-word"
 end
 
