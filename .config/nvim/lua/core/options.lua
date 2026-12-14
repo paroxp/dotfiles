@@ -3,7 +3,6 @@ local g = vim.g
 
 -- Cursor highlighting
 opt.cursorline = true
-opt.cursorcolumn = false
 
 -- Pane splitting
 opt.splitright = true
@@ -22,9 +21,8 @@ opt.clipboard = "unnamedplus"
 -- Disable old vim status
 opt.showmode = false
 
--- Set relative line numbers
+-- Show absolute line numbers
 opt.number = true
-opt.relativenumber = false
 opt.numberwidth = 2
 
 -- Tab config
@@ -38,7 +36,6 @@ opt.shiftround = true
 opt.foldlevel = 99
 opt.foldlevelstart = 99
 opt.foldcolumn = "1"
-opt.foldenable = true
 opt.foldmethod = "indent"
 
 -- Decrease update time
@@ -47,7 +44,7 @@ opt.updatetime = 200
 -- Enable persistent undo
 opt.undofile = true
 
--- Always show tabline
+-- Hide the tabline
 opt.showtabline = 0
 
 -- Disable mouse support
@@ -142,9 +139,6 @@ opt.undolevels = 10000
 
 -- Only display 20 items in a completion menu
 opt.pumheight = 20
-
--- Enable smooth scrolling
-opt.smoothscroll = true
 
 -- Disable lsp logging
 vim.lsp.log.set_level(vim.log.levels.OFF)

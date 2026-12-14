@@ -472,7 +472,11 @@ user or root checks. Install fzf 0.48 or later for shell shortcuts.
 The tmux picker works without fzf and skips machines without tmux.
 
 The shared setup uses `neovim`, `asdf` and `gnupg`.
-nvim also uses `ripgrep` for `:grep`. Git uses `delta` (`git-delta`)
+Neovim uses `ripgrep` for `:grep`. Its normal-mode `==` reindents the
+current line and `_` moves to the first nonblank character. To insert
+a blank line above or below, press `O` or `o` followed by Esc.
+
+Git uses `delta` (`git-delta`)
 for syntax-highlighted diffs (`n`/`N` jumps between files;
 `git -c delta.side-by-side=true diff` for side-by-side; `git recent-branches`
 lists the 15 most recently touched local branches); if another tool named

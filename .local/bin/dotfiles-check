@@ -329,6 +329,17 @@ def check_editors():
     actual = run("nvim", "--headless", "--noplugin", "-i", "NONE", "-n", "+" + lua, "+qa")
     require(actual.lower().split() == expected, "Neovim startup or ANSI palette mismatch")
 
+    indent = """lua vim.bo.indentexpr = "2"
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, {"line"})
+        vim.cmd("normal ==")
+        vim.cmd("normal 0_")
+        if vim.fn.line("$") == 1 and vim.fn.col(".") == 3 then io.write(vim.fn.getline(1)) end"""
+    result = run("nvim", "--headless", "--noplugin", "-i", "NONE", "-n", "+" + indent, "+qa!")
+    require(result == "  line", "Neovim == and _ must indent and move without adding lines")
+    print("Editor settings, indentation and all 16 ANSI colours passed")
+
+
+def check_tmux():
     socket = home / "tmux.sock"
     try:
         tmux_out = run("tmux", "-S", str(socket), "-f", "/dev/null",
@@ -343,7 +354,7 @@ def check_editors():
     require("extended-keys on" in tmux_out and "set-clipboard external" in tmux_out
             and "extkeys" in tmux_out,
             f"tmux configuration check failed: {tmux_out!r}")
-    print("Editor and terminal settings and all 16 ANSI colours passed")
+    print("tmux settings passed")
 
 
 def check_secrets():
@@ -367,6 +378,7 @@ if __name__ == "__main__":
             check_git()
             check_shells()
             check_editors()
+            check_tmux()
             check_secrets()
             print(run(ROOT / ".local/bin/agent-usage", "--self-test"), end="")
         except subprocess.CalledProcessError as error:

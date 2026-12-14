@@ -123,10 +123,6 @@ map("n", "dd", function()
   return '"_dd'
 end, { expr = true })
 
--- Add a blank line above current line
-map("n", "=", "mzO<Esc>`z", { desc = "Blank line above", silent = true })
-map("n", "_", "mzo<Esc>`z", { desc = "Blank line below", silent = true })
-
 -- Terminal mappings
 map("t", "<C-h>", "<cmd>wincmd h<CR>", { desc = "Go to left window" })
 map("t", "<C-j>", "<cmd>wincmd j<CR>", { desc = "Go to lower window" })
