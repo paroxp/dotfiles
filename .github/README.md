@@ -237,12 +237,13 @@ in the environment.
 tmux uses Emacs keys in prompts and copy mode, passes extended keys (such as
 Shift+Enter) through to terminal applications, copies tmux selections via
 OSC 52 (`set-clipboard external`, without letting inner pane processes write
-to the host clipboard) and marks a zoomed pane with `[Z]` in the status line.
+to the host clipboard) and shows the standard `Z` window flag when zoomed.
 The prefix is Ctrl+B.
 Press it twice to send Ctrl+B to the application. Ctrl+A, Ctrl+H, Ctrl+K
 and Ctrl+L go straight to the pane. Use prefix then `p` or `n` to change
-windows and Alt+H/J/K/L to select panes. After changing from the old
-prefix, use Ctrl+A then `r` once to reload the configuration.
+windows and Alt+H/J/K/L to select panes. An existing server that still
+uses Ctrl+A retains its old bindings on reload. Finish those sessions
+before starting a fresh server to get the default bindings.
 
 ## How the agents are used
 
@@ -464,9 +465,13 @@ are the exception and keep CRLF.
 | Local checks | `.local/bin/dotfiles-check` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
-The shell configuration expects these to be installed, and shells print errors
-at start-up until they are: `starship`, `fzf`, `neovim`, `tmux`, `asdf`,
-`gnupg`. nvim also uses `ripgrep` for `:grep`. Git uses `delta` (`git-delta`)
+Bash and zsh start with their own prompts if Starship is missing.
+Starship shows directory and Git information without running custom
+user or root checks. Install fzf 0.48 or later for shell shortcuts.
+The tmux picker works without fzf and skips machines without tmux.
+
+The shared setup uses `neovim`, `asdf` and `gnupg`.
+nvim also uses `ripgrep` for `:grep`. Git uses `delta` (`git-delta`)
 for syntax-highlighted diffs (`n`/`N` jumps between files;
 `git -c delta.side-by-side=true diff` for side-by-side; `git recent-branches`
 lists the 15 most recently touched local branches); if another tool named

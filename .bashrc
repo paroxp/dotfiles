@@ -24,9 +24,13 @@ fi
 # Fallback prompt for machines without starship
 PS1='[\u@\h \W]\$ '
 
-eval "$(starship init bash)"
-# shellcheck source=/dev/null
-source <(fzf --bash)
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init bash)"
+fi
+if command -v fzf >/dev/null 2>&1; then
+    # shellcheck source=/dev/null
+    source <(fzf --bash)
+fi
 
 # Shared with zsh: PATH, GnuPG, aliases, environment, tmux picker
 # shellcheck source=.config/shell/common.sh

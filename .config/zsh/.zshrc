@@ -34,8 +34,12 @@ zle -N down-line-or-beginning-search
 # Use one non-modal keymap even with EDITOR=nvim. Select it before fzf
 # installs its history, file and directory shortcuts.
 bindkey -e
-eval "$(starship init zsh)"
-source <(fzf --zsh)
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init zsh)"
+fi
+if command -v fzf >/dev/null 2>&1; then
+    source <(fzf --zsh)
+fi
 
 # Alt or Ctrl with Left / Right moves by word. Stop at / inside paths.
 WORDCHARS=${WORDCHARS//\/}
