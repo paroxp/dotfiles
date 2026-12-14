@@ -150,12 +150,14 @@ Rules of thumb:
 ## Checking a checkout
 
 From the root of a trusted, isolated checkout run `.local/bin/dotfiles-check`.
-It needs Python 3.11 or newer, Git, sh, bash, zsh, Neovim, tmux and
-ShellCheck. It runs offline with a temporary home, mock pinentry programs
-and synthetic OpenCode records. It checks shell syntax, ShellCheck and path
-order, private file exclusions, AI rules and prompt/skill links, editor and
+It needs Python 3.11 or newer with PyYAML (`python3-yaml` on Debian),
+Git, sh, bash, zsh, Neovim, tmux and ShellCheck. The pin checker parses
+workflow YAML with PyYAML to distinguish actions from text in scripts.
+The checks run offline with a temporary home, mock `gh` and pinentry
+programs and synthetic OpenCode records. They cover shell syntax,
+ShellCheck, path order, private file exclusions, AI rules and prompt/skill links, editor and
 terminal configuration, the shared palette and `agent-usage --self-test`,
-plus `betterleaks` when installed. It checks the tracked rules statically.
+plus `betterleaks` when installed. The rule checks are static.
 Live client enforcement and hardware need separate checks.
 
 Review the staged paths with `config diff --cached --name-only` before

@@ -42,4 +42,6 @@ jobs:
       - uses: actions/checkout@TAG
         with:
           persist-credentials: false
-      - run: .github/scripts/verify-pins.sh
+      - name: Install the workflow parser
+        run: sudo apt-get update && sudo apt-get install -y python3-yaml
+      - run: PATH="/usr/bin:$PATH" .github/scripts/verify-pins.sh

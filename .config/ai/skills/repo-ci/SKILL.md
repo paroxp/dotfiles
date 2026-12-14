@@ -11,9 +11,10 @@ description: >-
 compatibility: >-
   GitHub Actions on github.com or GHE.com. Needs an authenticated gh with
   the github/gh-actions-lock extension, and `actionlint` with `shellcheck`.
+  The pin checker needs Python 3 with PyYAML in its isolated import path.
   Falls back to SHA pins where the extension is unavailable.
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # Repository CI
@@ -181,6 +182,12 @@ untrusted. It reads the workflows and calls the GitHub API; it writes nothing. I
 also run `gh actions-lock --no-fix`. Without the script,
 resolve each pin's tag with `gh api repos/OWNER/REPO/git/ref/tags/TAG`
 (dereferencing annotated tags) and compare.
+
+The script uses Python isolated mode so imports cannot come from the
+repository under review. Check with `python3 -I -c "import yaml"`. Use a
+trusted virtual environment with PyYAML or the system `python3-yaml`
+package. Unreadable files, malformed workflows and unsupported merge keys
+stop the check before any API calls.
 
 The script prints a status per pin: `OK`, `LOCKED`, `MISMATCH` with the
 tag's actual commit, `NO-TAG` for a SHA without a version comment,

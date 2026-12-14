@@ -17,7 +17,7 @@
 # is information, not a failure: a Dependabot cooldown waits for it on
 # purpose. Exits 1 if any pin is wrong or unverified.
 #
-# Needs gh, authenticated or with GH_TOKEN set. Read-only.
+# Needs Python 3 with PyYAML and an authenticated gh. Read-only.
 set -euo pipefail
 
 if (( $# == 0 )); then
@@ -93,18 +93,73 @@ latest_release() { # repo -> "tag<TAB>date", or "-<TAB>-"
   fi
 }
 
-# `uses: TARGET # TAG`, optionally quoted: group 1 is TARGET, group 3 is TAG.
-q="['\"]?"
-uses_re="^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*${q}"
-uses_re+="([^[:space:]'\"#]+)${q}"
-uses_re+="[[:space:]]*(#[[:space:]]*([^[:space:]]+))?"
+# Parse every file before making API requests. A failed command substitution
+# stops the script, unlike a failed producer in a process substitution.
+pins=$(python3 -I - "$@" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+
+def mapping(node):
+    if not isinstance(node, yaml.MappingNode):
+        raise ValueError("expected a mapping")
+    fields = {}
+    for key, value in node.value:
+        if not isinstance(key, yaml.ScalarNode) or key.value == "<<" or key.value.lower() in fields:
+            raise ValueError("unsupported or duplicate key")
+        fields[key.value.lower()] = value
+    return fields
+
+
+def emit(fields, source):
+    if "uses" not in fields:
+        return
+    node = fields["uses"]
+    if not isinstance(node, yaml.ScalarNode):
+        raise ValueError("invalid uses value")
+    target = node.value.strip()
+    if target.startswith(("./", "docker://", "$/")):
+        return
+    if (not target.isascii() or not target.isprintable()
+            or not re.fullmatch(r"[^@\s]+@[^@\s]+", target)):
+        raise ValueError("expected a remote action with a ref")
+    # Compose keeps source offsets without constructing arbitrary YAML objects.
+    # A release tag must follow the scalar on the same source line.
+    match = re.match(r"[ \t]+#[ \t]*([^\s]+)", source[node.end_mark.index:])
+    tag = match[1] if match else ""
+    if tag and not re.fullmatch(r"[!-~]+", tag):
+        raise ValueError("invalid version comment")
+    print(target, tag, sep="\t")
+
+
+for filename in sys.argv[1:]:
+    try:
+        source = Path(filename).read_text(encoding="utf-8-sig")
+        workflow = mapping(yaml.compose(source, Loader=yaml.BaseLoader))
+        jobs = mapping(workflow.get("jobs"))
+        if not jobs:
+            raise ValueError("missing jobs")
+        for job in jobs.values():
+            fields = mapping(job)
+            emit(fields, source)
+            if "steps" in fields:
+                steps = fields["steps"]
+                if not isinstance(steps, yaml.SequenceNode):
+                    raise ValueError("expected a list of steps")
+                for step in steps.value:
+                    emit(mapping(step), source)
+    except (OSError, ValueError, yaml.YAMLError, RecursionError) as error:
+        # YAML exceptions may include private lines from the workflow.
+        sys.exit(f"verify-pins: cannot read workflow {ascii(filename)} ({type(error).__name__})")
+PY
+)
 
 printf 'STATUS\tTARGET\tPINNED\tPINNED_DATE\tLATEST\tLATEST_DATE\n'
-while IFS= read -r line || [[ -n $line ]]; do
-  [[ $line =~ $uses_re ]] || continue
-  target=${BASH_REMATCH[1]}
-  comment=${BASH_REMATCH[3]:-}
-  [[ $target == ./* || $target == docker://* || $target == '$/'* || $target != *@* ]] && continue
+while IFS=$'\t' read -r target comment; do
+  [[ -n $target ]] || continue
   [[ $seen == *$'\n'"$target $comment"$'\n'* ]] && continue
   seen+="$target $comment"$'\n'
   name=${target%@*}
@@ -157,6 +212,6 @@ while IFS= read -r line || [[ -n $line ]]; do
     printf 'UNPINNED\t%s\t%s\t-\t%s\n' "$target" "$ref" "$latest"
     status=1
   fi
-done < <(cat -- "$@")
+done <<<"$pins"
 
 exit "$status"

@@ -198,6 +198,41 @@ def check_agents():
     print("AI links, prompts, permissions and offline profile passed")
 
 
+def check_pins():
+    checker = ROOT / ".config/ai/skills/repo-ci/scripts/verify-pins.sh"
+    mock = home / "gh"
+    sha = "a" * 40
+    mock.write_text("#!/bin/sh\necho called >> calls\n"
+                    f"case $2 in */git/ref/tags/v1.2.3) echo 'commit {sha}';; *) exit 1;; esac\n")
+    mock.chmod(0o700)
+    workflow = home / "example.yml"
+    calls = home / "calls"
+
+    def verify(source, status, expected="", *extra):
+        calls.write_text("")
+        workflow.write_text(source)
+        try:
+            output = run(checker, workflow, *extra, PATH=f"{home}:{os.environ['PATH']}",
+                         stderr=subprocess.STDOUT)
+            code = 0
+        except subprocess.CalledProcessError as error:
+            output, code = error.stdout, error.returncode
+        require(code == status and expected in output, f"pin check returned {code}: {output}")
+        if expected == "cannot read workflow":
+            require(not calls.read_text(), "pin checker made requests before reading all inputs")
+
+    job = "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+    verify(job + '      - "uses": actions/checkout@main', 1, "UNPINNED\t")
+    verify(job + '      - {uses: "actions/checkout@main"}', 1, "UNPINNED\t")
+    verify("jobs: {build: {uses: org/repo/.github/workflows/build.yml@main}}", 1, "UNPINNED\t")
+    verify(job + f'      - uses: "actions/checkout@{sha}" # v1.2.3', 0, "OK\t")
+    verify(job + "      - run: |\n          uses: example/repo@main", 0)
+    require(not calls.read_text(), "pin checker inspected a shell command")
+    verify("jobs: [", 1, "cannot read workflow")
+    verify(job + "      - uses: actions/checkout@main", 1, "cannot read workflow", "missing.yml")
+    print("Workflow pin checker passed with mock gh")
+
+
 def check_git():
     # Use a fresh repository so existing machine exclusions cannot hide a gap.
     run("git", "init", "-q")
@@ -311,6 +346,7 @@ if __name__ == "__main__":
         home = Path(directory)
         try:
             check_agents()
+            check_pins()
             check_git()
             check_shells()
             check_editors()
