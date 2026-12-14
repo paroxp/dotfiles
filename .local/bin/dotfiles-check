@@ -226,8 +226,6 @@ def check_shells():
         run("bash", "-n", file)
     for file in (ROOT / ".zshenv", ROOT / ".config/zsh/.zprofile", ROOT / ".config/zsh/.zshrc", common):
         run("zsh", "-fn", file)
-    for file in (ROOT / ".config/fish").rglob("*.fish"):
-        run("fish", "--no-config", "-n", file)
 
     # Synthetic hook and fallback. No actual PIN request or agent socket.
     hook = home / "pinentry-auto.local"
@@ -249,9 +247,7 @@ def check_shells():
 
     shims, local = home / "asdf data/shims", home / ".local/bin"
     commands = [("bash", "--norc", "-c", '. "$1"; printf "%s" "$PATH"', "bash", common),
-                ("zsh", "-fc", '. "$1"; printf "%s" "$PATH"', "zsh", common),
-                ("fish", "--no-config", "-c", 'source $argv[1]; string join : -- $PATH',
-                 ROOT / ".config/fish/conf.d/asdf.fish")]
+                ("zsh", "-fc", '. "$1"; printf "%s" "$PATH"', "zsh", common)]
     for command in commands:
         for path in (f"{shims}:/usr/bin:/bin", f"{local}:/usr/bin:{shims}:/bin:{local}"):
             result = run(shutil.which(command[0]), *command[1:], PATH=path, ASDF_DATA_DIR=str(shims.parent),
@@ -305,7 +301,7 @@ def check_secrets():
 if __name__ == "__main__":
     require(ROOT != Path.home().resolve() and (ROOT / ".git").exists(),
             "run from the root of an isolated checkout")
-    for tool in ("git", "bash", "sh", "fish", "zsh", "nvim", "tmux", "shellcheck"):
+    for tool in ("git", "bash", "sh", "zsh", "nvim", "tmux", "shellcheck"):
         require(shutil.which(tool), f"{tool} is required")
     with tempfile.TemporaryDirectory() as directory:
         home = Path(directory)

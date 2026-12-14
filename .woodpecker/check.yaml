@@ -19,7 +19,7 @@ steps:
       - apt-get update -qq
       - >-
         DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
-        bash ca-certificates fish git neovim python3 shellcheck tmux zsh
+        bash ca-certificates git neovim python3 shellcheck tmux zsh
       - ./.local/bin/dotfiles-check
 
   - name: betterleaks

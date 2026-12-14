@@ -76,8 +76,12 @@ sudo apt install zsh zsh-syntax-highlighting zsh-autosuggestions
 chsh -s "$(command -v zsh)"
 ```
 
-Open a new shell. `config` is now defined for zsh, bash and fish
-(`~/.config/fish/functions/config.fish`).
+Open a new Bash or zsh shell to use `config`.
+
+If you used Fish with an older checkout, switch shells before updating.
+Move any settings you still need from `~/.config/fish/local.fish` to
+`~/.config/shell/local.sh` using Bash and zsh syntax. The old local file
+and Fish history remain ignored.
 
 Next: set up the YubiKey for GPG and SSH by following [YUBIKEY.md](YUBIKEY.md).
 
@@ -135,7 +139,7 @@ Rules of thumb:
 - Always add files by name. `config add .` and `config add -A` would try to add
   the whole home directory.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-  `type(area): summary`, such as `feat(fish): ...`, `fix(gpg): ...` or
+  `type(area): summary`, such as `feat(zsh): ...`, `fix(gpg): ...` or
   `docs: ...`. Mark a commit that removes or breaks something other machines
   rely on with `!` and a `BREAKING CHANGE:` footer.
 - Nothing secret goes in: the repository is public. No private keys, tokens,
@@ -146,7 +150,7 @@ Rules of thumb:
 ## Checking a checkout
 
 From the root of a trusted, isolated checkout run `.local/bin/dotfiles-check`.
-It needs Python 3.11 or newer, Git, sh, bash, zsh, fish, Neovim, tmux and
+It needs Python 3.11 or newer, Git, sh, bash, zsh, Neovim, tmux and
 ShellCheck. It runs offline with a temporary home, mock pinentry programs
 and synthetic OpenCode records. It checks shell syntax, ShellCheck and path
 order, private file exclusions, AI rules and prompt/skill links, editor and
@@ -178,7 +182,6 @@ there can stay. Ignore rules cannot protect files already tracked. Check
 |---|---|---|
 | Git | `~/.config/git/config.local` | Which email here? Is the YubiKey used here, to sign? Does another `delta` shadow `git-delta`? |
 | bash, zsh | `~/.config/shell/local.sh` | Anything only this machine needs on `PATH` or in the environment? |
-| fish | `~/.config/fish/local.fish` | The same, for fish |
 | tmux | `~/.config/tmux/local.conf` | Anything different here? |
 | ssh | `~/.ssh/config.local` | Hosts reached only from here? |
 | pinentry | `~/.gnupg/pinentry-auto.local` (see [YUBIKEY.md](YUBIKEY.md)) | A desktop with a pinentry of its own, to use first? |
@@ -223,7 +226,7 @@ The other clients hold none of this; use Claude Code for set-up.
 
 ## tmux on start-up
 
-A new interactive fish, bash or zsh shell runs `~/.local/bin/tmux-pick`, which
+A new interactive Bash or zsh shell runs `~/.local/bin/tmux-pick`, which
 lists running tmux sessions to attach to, plus **New session...** and **No
 tmux**. `Esc` means no tmux, and detaching from tmux returns to the plain shell.
 
@@ -449,7 +452,7 @@ are the exception and keep CRLF.
 
 | Area | Files |
 |---|---|
-| Shells | `.config/fish/`, `.bashrc`, `.zshenv`, `.config/zsh/.zshrc`, `.config/zsh/.zprofile`, `.config/shell/common.sh` (shared by bash and zsh), `.inputrc`, `.config/starship.toml` |
+| Shells | `.bashrc`, `.zshenv`, `.config/zsh/.zshrc`, `.config/zsh/.zprofile`, `.config/shell/common.sh` (shared by bash and zsh), `.inputrc`, `.config/starship.toml` |
 | Git | `.gitignore`, `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
@@ -467,44 +470,34 @@ lists the 15 most recently touched local branches); if another tool named
 `delta` sits earlier on `PATH` on a machine, point `core.pager` and
 `interactive.diffFilter` at the `git-delta` binary in
 `~/.config/git/config.local` (see "Per-machine settings"). `LESS` is set to
-`--RAW-CONTROL-CHARS --mouse --wheel-lines=3` across bash, zsh and fish so
+`--RAW-CONTROL-CHARS --mouse --wheel-lines=3` in Bash and zsh so
 `less`, `man`, `git` and `delta` scroll with the mouse wheel (hold `Shift`
-while dragging to select text inside `less`). zsh takes what fish does
-unasked from two packages, and works without them: `zsh-syntax-highlighting`
-colours the command line as fish does, and `zsh-autosuggestions` shows an
-earlier command in grey as you type (Right arrow takes it, Alt+Right one
-word). Tab opens a menu of completions with their descriptions, and Up and
-Down find earlier commands that start with what is typed. In zsh, bash and
-fish alike, Tab only completes, moving through the options when pressed
-again (Shift+Tab goes back); the grey suggestion is taken with Right, End
-or Alt+Right. Zsh uses non-modal Emacs editing. Ctrl+Left and Ctrl+Right
+while dragging to select text inside `less`). In zsh, `zsh-syntax-highlighting`
+colours commands as you type. With `zsh-autosuggestions`,
+Right or End accepts the grey suggestion and Alt+Right accepts one word.
+In zsh, Up and Down search history for the prefix you typed. In both Bash
+and zsh, Tab cycles through completions and Shift+Tab goes back.
+Zsh uses non-modal Emacs editing. Ctrl+Left and Ctrl+Right
 move by word like Alt+Left and Alt+Right. Ctrl+A and Ctrl+E jump to the
 start and end of the line. Ctrl+K cuts to the end, Ctrl+Y restores the
-cut text and Ctrl+L redraws the screen. The fish configuration is kept
-for machines that still use it.
+cut text and Ctrl+L redraws the screen.
 
-`.config/fish/conf.d/flatpak.fish` stands in for the flatpak package's fish
-snippet, which runs `flatpak --installations` (about 0.1 s) in every fish,
-scripts included. It runs that snippet only when the login session has not
-already put flatpak's directories on `XDG_DATA_DIRS`.
-
-fish, bash and zsh put `~/.local/bin` on `PATH`, ahead of the system's
+Bash and zsh put `~/.local/bin` on `PATH`, ahead of the system's
 directories, so the scripts here and tools installed there (pipx, Claude
 Code) run by name. asdf's shims come first. At startup each shell puts
 these two directories in order once, even if it inherited either one.
-Other directories keep their order. bash and zsh do this in
-`.config/shell/common.sh`, fish in `.config/fish/conf.d/asdf.fish`.
+Other directories keep their order. Both shells use `.config/shell/common.sh`.
 
 ## Colours
 
 Everything uses one terminal palette, "Prism": navy background, a spectrum
 of colours and an orange cursor. Ghostty and VS Code's terminal define the
-palette; zsh, fish, starship, tmux, fzf and `git` use its ANSI colours, so they
+palette; zsh, starship, tmux, fzf and `git` use its ANSI colours, so they
 follow whichever terminal they run in. nvim has a matching scheme,
 `.config/nvim/colors/prism.lua`.
 
 To change a colour, change it in every terminal definition and in the nvim
-scheme. The one exception to ANSI-only is selection: zsh, fish and tmux use the
+scheme. The one exception to ANSI-only is selection: zsh and tmux use the
 palette's navy-3 (`#243364`) there, since bright black is the comment colour and
 too light to put text on.
 
@@ -537,17 +530,8 @@ config commit -m "feat(bash): add bashrc"
 config push -u origin main
 ```
 
-The permanent definition of `config` then goes into each shell's own
-configuration:
+Bash and zsh share the permanent definition in `~/.config/shell/common.sh`:
 
 ```sh
-# bash / zsh
-alias config='git --git-dir=$HOME/.dotfiles/ --work-tree=$HOME'
-```
-
-```fish
-# fish: ~/.config/fish/functions/config.fish
-function config --wraps=git
-    command git --git-dir=$HOME/.dotfiles/ --work-tree=$HOME $argv
-end
+alias config='git --git-dir="$HOME/.dotfiles/" --work-tree="$HOME"'
 ```

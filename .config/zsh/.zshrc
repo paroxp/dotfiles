@@ -6,7 +6,7 @@ SAVEHIST=$HISTSIZE
 # lines starting with a space
 setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS
 setopt autocd
-# '#' starts a comment on the command line too, as in fish
+# '#' starts a comment on the command line too
 setopt interactive_comments
 
 # Completion. compinit's check for insecure directories (compaudit) asks
@@ -16,9 +16,9 @@ setopt interactive_comments
 # there is none hash says so, and compaudit manages without, as it always has.
 hash getent 2>/dev/null
 autoload -U compinit; compinit
-# As fish: a menu to move through with Tab and the arrows, each match with
+# A menu to move through with Tab and the arrows, each match with
 # its description, lower case matching upper case too, and the selection
-# on the palette's navy-3 (243364), like fish's
+# on the palette's navy-3 (243364)
 zmodload zsh/complist
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
@@ -51,11 +51,11 @@ bindkey '^[OA' up-line-or-beginning-search
 bindkey '^[[B' down-line-or-beginning-search
 bindkey '^[OB' down-line-or-beginning-search
 
-# Selected text and search matches on navy-3, as in fish
+# Selected text and search matches on navy-3
 zle_highlight=(region:bg=#243364 isearch:fg=yellow,bg=#243364 paste:none)
 
 # ssh cannot tell gpg-agent which terminal it runs in, so point the agent at
-# this one before every command, as conf.d/gnupg.fish does for fish
+# this one before every command
 # (GPG_TTY is set by common.sh, below, where there is a terminal).
 autoload -U add-zsh-hook
 _gpg_update_tty() {
@@ -64,7 +64,7 @@ _gpg_update_tty() {
 add-zsh-hook preexec _gpg_update_tty
 
 # Suggestions from history in grey as you type, and the command line in
-# colour, as fish does. Right arrow or End takes the suggestion, Alt+Right
+# colour. Right arrow or End takes the suggestion, Alt+Right
 # one word of it. Each is a package (zsh-autosuggestions,
 # zsh-syntax-highlighting), found where Debian, Arch or Homebrew put it;
 # without it zsh works as before. Syntax highlighting is loaded last, as it
@@ -79,7 +79,7 @@ _zsh_plugin() {
 }
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
 _zsh_plugin zsh-autosuggestions
-# The colours of conf.d/colors.fish, in the terminal's own ANSI palette
+# Use the terminal's own ANSI palette
 typeset -A ZSH_HIGHLIGHT_STYLES
 ZSH_HIGHLIGHT_STYLES=(
   default none

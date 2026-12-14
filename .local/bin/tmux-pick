@@ -1,6 +1,6 @@
 #!/bin/sh
 # Offer to attach to a tmux session when a new interactive shell starts.
-# Called from the end of fish, bash and zsh start-up; see ~/.github/README.md.
+# Called from the end of bash and zsh start-up; see ~/.github/README.md.
 #
 # Lists running sessions plus "New session" and "No tmux". Esc picks "No tmux",
 # and detaching from tmux returns to the plain shell this was called from.

@@ -11,8 +11,7 @@ format = "took [$duration]($style)\n"
 format = "[$symbol]($style) "
 style = "bold red"
 symbol = "#"
-# Not $STARSHIP_SHELL: under fish that loads the whole fish config every
-# prompt and can exceed command_timeout.
+# Use sh for both prompt tests to keep startup overhead low.
 shell = ["sh"]
 when = "test \"$USER\" = \"root\""
 
@@ -20,7 +19,6 @@ when = "test \"$USER\" = \"root\""
 format = "[$symbol]($style) "
 style = "bold blue"
 symbol = "\\$"
-# See custom.root.
 shell = ["sh"]
 when = "test \"$USER\" != \"root\""
 

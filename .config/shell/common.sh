@@ -1,7 +1,7 @@
 # Shared by bash and zsh; sourced at the end of ~/.bashrc and
-# ~/.config/zsh/.zshrc. fish has its own equivalents in ~/.config/fish/.
+# ~/.config/zsh/.zshrc.
 
-# Match fish even when the parent shell already added one or both paths.
+# Put asdf shims and local commands first, even when inherited.
 # Keep all other entries in their original order, including empty ones.
 _dotfiles_order_path() {
   local shims="${ASDF_DATA_DIR:-$HOME/.asdf}/shims" bin="$HOME/.local/bin"
@@ -28,7 +28,6 @@ if command -v gpgconf >/dev/null 2>&1; then
     unset gpg_sock
   fi
   # Logged in remotely: never try a GUI pinentry (read by pinentry-auto).
-  # Unlike conf.d/gnupg.fish, also in a shell that has no terminal.
   [ -n "$SSH_CONNECTION" ] && export PINENTRY_USER_DATA=tty
   # Only where tty can name the terminal on stdin. Where it cannot (no
   # terminal, or one this shell cannot see by name) it would give GPG_TTY a

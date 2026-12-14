@@ -27,7 +27,7 @@ pinentry for each request:
 - `gpg` tells it every time (it sends its own `GPG_TTY`, `WAYLAND_DISPLAY`, ...).
 - `ssh` **cannot**; the ssh-agent protocol has no field for it. For SSH requests
   the agent uses its "startup TTY": whatever the last
-  `gpg-connect-agent updatestartuptty /bye` gave it. The fish `preexec` hook and
+  `gpg-connect-agent updatestartuptty /bye` gave it. The zsh `preexec` hook and
   the `Match exec` line in `~/.ssh/config` exist to keep that current.
 
 Two rules that follow from this, and were the cause of past flakiness:
@@ -65,7 +65,7 @@ back to the terminal one.
 Known limits:
 
 - tmux/screen on a console while a graphical session is also running looks like
-  a graphical terminal. `set -x PINENTRY_USER_DATA tty` in that shell.
+  a graphical terminal. `export PINENTRY_USER_DATA=tty` in that shell.
 - Rule 4 only checks that the Wayland socket *file* exists; a crashed
   compositor can leave one behind.
 - `pinentry-gnome3` needs the GCR prompter over D-Bus. Fine under GNOME, not
@@ -84,10 +84,11 @@ Known limits:
 Several user units each set `SSH_AUTH_SOCK` when they start, and the last one
 wins. Mask everything except gpg-agent (skip units that do not exist):
 
-```fish
+```sh
 systemctl --user mask --now ssh-agent.socket ssh-agent.service \
                             gcr-ssh-agent.socket gcr-ssh-agent.service
-systemctl --user set-environment SSH_AUTH_SOCK=(gpgconf --list-dirs agent-ssh-socket)
+socket=$(gpgconf --list-dirs agent-ssh-socket) &&
+  systemctl --user set-environment SSH_AUTH_SOCK="$socket"
 gpgconf --kill all
 ```
 
@@ -173,7 +174,7 @@ it is fixed; `sh -n` catches one before it does.
 
 ## 4. Verifying
 
-```fish
+```sh
 echo $SSH_AUTH_SOCK                # .../S.gpg-agent.ssh
 echo $GPG_TTY                      # /dev/ttyN, /dev/pts/N or /dev/ttysNNN
 gpg --card-status                  # card visible
@@ -197,7 +198,7 @@ exports it from a non-interactive shell.
 | Agent log: `Inappropriate ioctl for device <Pinentry>` | Agent's TTY is wrong or stale | Same as above. |
 | Pinentry appears in another terminal or console | Startup TTY points elsewhere | Same as above. |
 | Only works after `gpg --card-edit` → `verify` | Same: gpg can show the pinentry, ssh cannot | Same as above. |
-| GUI dialog wanted but got curses, or the reverse | `pinentry-auto` guessed wrong | `set -x PINENTRY_USER_DATA gui` (or `tty`) in that shell. See section 2. |
+| GUI dialog wanted but got curses, or the reverse | `pinentry-auto` guessed wrong | `export PINENTRY_USER_DATA=gui` (or `tty`) in that shell. See section 2. |
 | `ssh-add -L`: `The agent has no identities` | Card missing, or wrong agent | Check `gpg --card-status` and `echo $SSH_AUTH_SOCK`. |
 | `gpg: selecting card failed: No such device` | Card unplugged, or `pcscd` holds it (after `ykman`, `yubico-piv-tool`) | Replug, or `sudo systemctl stop pcscd; gpgconf --kill scdaemon`. |
 | `ykman` cannot connect to the card | scdaemon holds the USB device | `gpgconf --kill scdaemon`, run `ykman`, carry on (scdaemon restarts on demand). |
@@ -208,7 +209,7 @@ exports it from a non-interactive shell.
 
 Useful commands (the `journalctl`/`systemctl` ones are systemd only):
 
-```fish
+```sh
 journalctl --user -u gpg-agent -f                       # agent + scdaemon log
 gpg-connect-agent 'getinfo std_startup_env' /bye        # where SSH pinentries go
 gpg-connect-agent 'scd getinfo reader_list' /bye        # readers scdaemon sees
