@@ -22,7 +22,10 @@ unset -f _dotfiles_order_path
 # GnuPG / YubiKey. See ~/.github/YUBIKEY.md.
 if command -v gpgconf >/dev/null 2>&1; then
   if [ -z "$SSH_CONNECTION" ] || [ -z "$SSH_AUTH_SOCK" ]; then
-    export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
+    if gpg_sock=$(gpgconf --list-dirs agent-ssh-socket); then
+      export SSH_AUTH_SOCK="$gpg_sock"
+    fi
+    unset gpg_sock
   fi
   # Logged in remotely: never try a GUI pinentry (read by pinentry-auto).
   # Unlike conf.d/gnupg.fish, also in a shell that has no terminal.
@@ -38,7 +41,7 @@ if command -v gpgconf >/dev/null 2>&1; then
   unset gpg_tty
 fi
 
-alias config="git --git-dir=${HOME}/.dotfiles/ --work-tree=${HOME}"
+alias config='git --git-dir="$HOME/.dotfiles/" --work-tree="$HOME"'
 alias grep='grep --color=auto'
 alias ping='ping -c 5'
 
@@ -60,6 +63,7 @@ export FZF_DEFAULT_OPTS="--color=16,prompt:blue,pointer:yellow,hl:yellow,hl+:yel
 
 # Per-machine settings, not tracked
 if [ -r ~/.config/shell/local.sh ]; then
+  # shellcheck source=/dev/null
   . ~/.config/shell/local.sh
 fi
 

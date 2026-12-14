@@ -238,6 +238,7 @@ def check_shells():
     fallback.chmod(0o700)
     pin = ROOT / ".local/bin/pinentry-auto"
     run("shellcheck", "-x", "-P", home, pin, ROOT / ".local/bin/tmux-pick")
+    run("shellcheck", "-s", "bash", "-x", "-P", ROOT, ROOT / ".bashrc", common)
     env = dict(GNUPGHOME=str(home), PINENTRY_USER_DATA="gui", PATH=f"{home}:{os.environ['PATH']}")
     require(run(pin, **env) == "hook\n", "private PIN hook rejected")
     hook.rename(home / "target")
@@ -293,6 +294,14 @@ def check_editors():
     print("Editor and terminal settings and all 16 ANSI colours passed")
 
 
+def check_secrets():
+    if shutil.which("betterleaks"):
+        run("betterleaks", "git", "--no-banner", "--redact", str(ROOT))
+        print("Secret scan passed (betterleaks)")
+    else:
+        print("Secret scan skipped (betterleaks not installed)")
+
+
 if __name__ == "__main__":
     require(ROOT != Path.home().resolve() and (ROOT / ".git").exists(),
             "run from the root of an isolated checkout")
@@ -305,6 +314,7 @@ if __name__ == "__main__":
             check_git()
             check_shells()
             check_editors()
+            check_secrets()
             print(run(ROOT / ".local/bin/agent-usage", "--self-test"), end="")
         except subprocess.CalledProcessError as error:
             if error.stdout:

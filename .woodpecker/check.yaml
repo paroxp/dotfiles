@@ -1,0 +1,47 @@
+# Codeberg Woodpecker CI (https://ci.codeberg.org).
+# Enable this repository on ci.codeberg.org to run checks automatically on push
+# and pull requests. Keep Woodpecker's external-PR approval gate enabled and do
+# not expose secrets to pull_request runs.
+when:
+  - event: [push, pull_request]
+
+clone:
+  - name: git
+    image: woodpeckerci/plugin-git
+    settings:
+      partial: false
+      depth: 0
+
+steps:
+  - name: dotfiles-check
+    image: debian:trixie-slim
+    commands:
+      - apt-get update -qq
+      - >-
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+        bash ca-certificates fish git neovim python3 shellcheck tmux zsh
+      - ./.local/bin/dotfiles-check
+
+  - name: betterleaks
+    image: debian:trixie-slim
+    commands:
+      - apt-get update -qq
+      - >-
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+        ca-certificates curl git tar
+      - |
+        set -eu
+        arch=$(uname -m)
+        if [ "$arch" != x86_64 ]; then
+          echo "betterleaks: unsupported runner architecture: $arch" >&2
+          exit 1
+        fi
+        version=1.10.1
+        archive="betterleaks_${version}_linux_x64.tar.gz"
+        expected="c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e"
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL "https://github.com/betterleaks/betterleaks/releases/download/v${version}/${archive}" -o "$tmp/$archive"
+        printf '%s  %s\n' "$expected" "$tmp/$archive" | sha256sum -c -
+        tar -xzf "$tmp/$archive" -C "$tmp" betterleaks
+        "$tmp/betterleaks" git --no-banner --redact .

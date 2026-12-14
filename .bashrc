@@ -25,7 +25,9 @@ fi
 PS1='[\u@\h \W]\$ '
 
 eval "$(starship init bash)"
+# shellcheck source=/dev/null
 source <(fzf --bash)
 
 # Shared with zsh: PATH, GnuPG, aliases, environment, tmux picker
+# shellcheck source=.config/shell/common.sh
 source ~/.config/shell/common.sh

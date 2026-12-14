@@ -148,10 +148,17 @@ Rules of thumb:
 From the root of a trusted, isolated checkout run `.local/bin/dotfiles-check`.
 It needs Python 3.11 or newer, Git, sh, bash, zsh, fish, Neovim, tmux and
 ShellCheck. It runs offline with a temporary home, mock pinentry programs
-and synthetic OpenCode records. It checks shell syntax and path order,
-private file exclusions, AI rules and prompt links, editor configuration,
-the shared palette and `agent-usage --self-test`. It checks the tracked
-rules statically. Live client enforcement and hardware need separate checks.
+and synthetic OpenCode records. It checks shell syntax, ShellCheck and path
+order, private file exclusions, AI rules and prompt/skill links, editor and
+terminal configuration, the shared palette and `agent-usage --self-test`,
+plus `betterleaks` when installed. It checks the tracked rules statically.
+Live client enforcement and hardware need separate checks.
+
+`.woodpecker/check.yaml` runs `dotfiles-check` and a checksum-verified,
+redacted `betterleaks` scan on Codeberg's Woodpecker CI (`ci.codeberg.org`)
+once the repository is enabled there (keep Woodpecker's external-PR approval
+gate enabled and expose no secrets to `pull_request` runs). To scan staged
+changes locally before a commit, run `betterleaks git --staged`.
 
 ## Per-machine settings
 
@@ -448,6 +455,7 @@ are the exception and keep CRLF.
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
 | AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.config/ai/agents/`, `.config/ai/skills/`, `.agents/skills`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
+| CI | `.woodpecker/check.yaml`, `.local/bin/dotfiles-check` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 
 The shell configuration expects these to be installed, and shells print errors
