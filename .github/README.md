@@ -279,8 +279,8 @@ Claude Code and OpenCode carry matching policy rules: ask before any push
 (`git *push*`, `config *push*`), refuse skipping hooks or signing, deny
 read-tool access to `~/.ssh`, `~/.gnupg`, cloud credentials, Cargo
 credentials and agent sign-ins, deny edits under `~/.ssh` and `~/.gnupg`,
-and ask before edits to client settings, Codex profiles, shared instructions
-and Claude reviewer prompts, including copies in isolated dotfiles
+and ask before edits to client settings, Codex profiles, shared instructions,
+skills and Claude reviewer prompts, including copies in isolated dotfiles
 checkouts. Claude Code also enforces the private-path and write boundaries in
 its OS sandbox for Bash; OpenCode has no OS sandbox, so its read/edit rules
 guard only its file tools, not `shell`.
@@ -308,6 +308,14 @@ needs, and `dotfiles-check` makes sure the text after it stays the same.
 Model selection stays per client. After two passes on one base, outstanding
 blockers and serious concerns come back to me for a decision. OpenCode's
 `/verify` is an explicit request for another pass.
+
+Reusable [Agent Skills](https://agentskills.io/specification) live in
+`~/.config/ai/skills/` (`pull-requests`, `repo-ci`, `dependabot-pr-review`,
+adapted under MIT from [`huwd/skills`](https://github.com/huwd/skills)) and
+are exposed through relative symlinks at `~/.claude/skills` and
+`~/.agents/skills` (read by Codex and OpenCode). Agents load them
+automatically when a task matches their description, and both Claude Code
+and OpenCode protect `~/.config/ai/` and `~/.agents/` from unasked edits.
 
 ### OpenCode roles and models
 
@@ -438,7 +446,7 @@ are the exception and keep CRLF.
 | Git | `.gitignore`, `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
 | Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
-| AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.config/ai/agents/`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
+| AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.config/ai/agents/`, `.config/ai/skills/`, `.agents/skills`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Fonts | `.config/fontconfig/fonts.conf` |
 

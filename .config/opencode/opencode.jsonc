@@ -45,6 +45,7 @@
     // checkout and an absolute form for worktrees outside it.
     {"action": "edit", "resource": "~/.config/opencode/*", "effect": "ask"},
     {"action": "edit", "resource": "~/.config/ai/*", "effect": "ask"},
+    {"action": "edit", "resource": "~/.agents/*", "effect": "ask"},
     {"action": "edit", "resource": "~/.codex/*.toml", "effect": "ask"},
     {"action": "edit", "resource": "~/.gemini/antigravity-cli/settings.json", "effect": "ask"},
     {"action": "edit", "resource": "~/.claude/*", "effect": "ask"},
@@ -59,6 +60,8 @@
     {"action": "edit", "resource": "*/.config/opencode/*", "effect": "ask"},
     {"action": "edit", "resource": ".config/ai/*", "effect": "ask"},
     {"action": "edit", "resource": "*/.config/ai/*", "effect": "ask"},
+    {"action": "edit", "resource": ".agents/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.agents/*", "effect": "ask"},
     {"action": "edit", "resource": ".codex/*.toml", "effect": "ask"},
     {"action": "edit", "resource": "*/.codex/*.toml", "effect": "ask"},
     {"action": "edit", "resource": ".gemini/antigravity-cli/settings.json", "effect": "ask"},
@@ -66,7 +69,9 @@
     {"action": "edit", "resource": ".claude/settings*.json", "effect": "ask"},
     {"action": "edit", "resource": "*/.claude/settings*.json", "effect": "ask"},
     {"action": "edit", "resource": ".claude/agents/*", "effect": "ask"},
-    {"action": "edit", "resource": "*/.claude/agents/*", "effect": "ask"}
+    {"action": "edit", "resource": "*/.claude/agents/*", "effect": "ask"},
+    {"action": "edit", "resource": ".claude/skills/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.claude/skills/*", "effect": "ask"}
   ],
   "policies": [
     {"action": "tool.use", "resource": "shell:git commit -n", "effect": "deny"},

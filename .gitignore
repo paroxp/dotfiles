@@ -29,6 +29,7 @@
 !/.claude/CLAUDE.md
 !/.claude/settings.json
 !/.claude/agents/
+!/.claude/skills
 /.codex/*
 !/.codex/AGENTS.md
 !/.codex/local.config.toml

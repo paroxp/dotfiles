@@ -36,6 +36,23 @@ def check_agents():
         require(link.is_symlink() and not link.readlink().is_absolute() and link.samefile(shared),
                 f"{name} must link to the shared instructions")
 
+    skills_dir = ROOT / ".config/ai/skills"
+    for name in (".claude/skills", ".agents/skills"):
+        link = ROOT / name
+        require(link.is_symlink() and not link.readlink().is_absolute() and link.samefile(skills_dir),
+                f"{name} must link to the shared skills directory")
+    skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir())
+    require(skill_dirs, "shared skills directory must contain at least one skill")
+    for skill_dir in skill_dirs:
+        doc = skill_dir / "SKILL.md"
+        require(doc.is_file(), f"missing {doc.relative_to(ROOT)}")
+        parts = re.fullmatch(r"---\n(.*?\n)---\n.*", doc.read_text(), re.S)
+        require(parts and re.search(rf"^name: {re.escape(skill_dir.name)}$", parts[1], re.M)
+                and re.search(r"^description:\s*\S+", parts[1], re.M),
+                f"{doc.relative_to(ROOT)} needs front matter naming {skill_dir.name} and a description")
+        for script in sorted(skill_dir.rglob("*.sh")):
+            run("shellcheck", script)
+
     claude = json.loads((ROOT / ".claude/settings.json").read_text())
     folder = ROOT / ".config/opencode"
     json.loads((folder / "cli.json").read_text())
@@ -156,14 +173,17 @@ def check_agents():
         for path in ("~/.ssh/id_ed25519", "~/.gnupg/secring.gpg"):
             require(effect(rules, "edit", path) == "deny",
                     f"OpenCode's {name} agent must deny edits of {path}")
+    require("~/.agents" in claude["sandbox"]["filesystem"]["denyWrite"],
+            "Claude sandbox must deny writes to ~/.agents")
     edits = {r["resource"]: r["effect"] for r in opencode["permissions"] if r["action"] == "edit"}
-    for pattern in (".codex/*.toml", ".config/ai/*", ".config/opencode/*", ".claude/agents/*"):
+    for pattern in (".codex/*.toml", ".config/ai/*", ".agents/*", ".config/opencode/*",
+                    ".claude/agents/*", ".claude/skills/*"):
         glob = pattern + "*" if pattern.endswith("/*") else pattern
         for prefix in ("~/", "**/"):
             require(f"Edit({prefix}{glob})" in claude["permissions"]["ask"], f"Claude edit rule for {prefix}{glob}")
         for prefix in ("~/", "", "*/"):
             path = prefix + pattern
-            if path == "~/.claude/agents/*":
+            if path in ("~/.claude/agents/*", "~/.claude/skills/*"):
                 path = "~/.claude/*"
             require(edits.get(path) == "ask", f"OpenCode edit rule for {path}")
 
@@ -186,7 +206,8 @@ def check_git():
         ".codex/auth.json", ".codex/config.toml", ".codex/sessions/demo.jsonl", ".local/share/opencode/auth.json",
         ".gemini/antigravity-cli/antigravity-oauth-token", ".cargo/credentials", ".cargo/credentials.toml",
     }
-    shared = (".claude/settings.json", ".claude/agents/verify.md", ".codex/local.config.toml", ".ssh/config")
+    shared = (".claude/settings.json", ".claude/agents/verify.md", ".claude/skills",
+              ".agents/skills", ".codex/local.config.toml", ".ssh/config")
     ignored = set(run("git", "check-ignore", "--", *private, *shared).splitlines())
     require(ignored == private, f"unexpected ignore rules for {sorted(ignored ^ private)}")
     require(run("git", "config", "--no-includes", "--file", ROOT / ".config/git/config", "core.pager").strip() == "delta",
