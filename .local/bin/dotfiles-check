@@ -374,12 +374,25 @@ def check_shells():
 def check_editors():
     tomllib.loads((ROOT / ".config/starship.toml").read_text())
     ET.parse(ROOT / ".config/fontconfig/fonts.conf")
-    colors = json.loads((ROOT / ".config/Code/User/settings.json").read_text())["workbench.colorCustomizations"]
-    names = "Black Red Green Yellow Blue Magenta Cyan White".split()
-    expected = [colors[f"terminal.ansi{shade}{name}"].lower() for shade in ("", "Bright") for name in names]
+    # Zed's settings allow // comments; the tracked file keeps them on lines
+    # of their own and has no trailing commas.
+    lines = (ROOT / ".config/zed/settings.json").read_text().splitlines()
+    zed = json.loads("\n".join(line for line in lines if not line.lstrip().startswith("//")))
+    telemetry = zed["telemetry"]
+    require(set(telemetry) == {"diagnostics", "metrics"} and all(value is False for value in telemetry.values()),
+            "Zed must send no telemetry")
+    require(zed["edit_predictions"]["provider"] == "none", "Zed must not send code for edit predictions")
+    colors = zed["theme_overrides"]["One Dark"]
+    names = "black red green yellow blue magenta cyan white".split()
+    expected = [colors.get(f"terminal.ansi.{shade}{name}", "").lower() for shade in ("", "bright_") for name in names]
     ghostty = (ROOT / ".config/ghostty/config").read_text()
     palette = dict(re.findall(r"^palette = (\d+)=(#\w+)$", ghostty.lower(), re.M))
-    require([palette[str(i)] for i in range(16)] == expected, "Ghostty and VS Code palettes differ")
+    require([palette.get(str(i)) for i in range(16)] == expected, "Ghostty and Zed palettes differ")
+    # Zed paints the terminal panel and its text cells from two keys.
+    background = re.search(r"^background = (#\w+)$", ghostty.lower(), re.M)
+    for key in ("terminal.background", "terminal.ansi.background"):
+        require(background is not None and colors.get(key, "").lower() == background[1],
+                f"Zed's {key} differs from Ghostty's background")
 
     (home / ".config").mkdir(exist_ok=True)
     (home / ".config/nvim").symlink_to(ROOT / ".config/nvim")

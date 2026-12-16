@@ -12,6 +12,7 @@
 [ -n "$TMUX" ] && exit 0
 [ -n "$NO_TMUX" ] && exit 0
 [ -n "$NVIM" ] && exit 0
+[ "$TERM_PROGRAM" = zed ] && exit 0
 [ "$TERM_PROGRAM" = vscode ] && exit 0
 [ "$TERM" = dumb ] && exit 0
 [ -t 0 ] && [ -t 1 ] || exit 0

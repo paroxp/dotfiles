@@ -103,16 +103,6 @@ Homebrew the same way for bash. An existing `~/.zshrc`, which installers often
 write, is no longer read: move what it still needs into
 `~/.config/zsh/.zshrc` or `~/.zprofile`, then delete it.
 
-VS Code on macOS reads its settings from `~/Library/Application Support`, not
-`~/.config`. Link the tracked file there, after moving any existing
-`settings.json` aside:
-
-```sh
-mkdir -p ~/Library/Application\ Support/Code/User
-ln -s ~/.config/Code/User/settings.json \
-    ~/Library/Application\ Support/Code/User/settings.json
-```
-
 `.config/fontconfig/fonts.conf` only affects Linux: macOS uses CoreText, so
 install the fonts with the casks above. Ghostty sets
 `macos-option-as-alt = left` so Left Option drives `Alt` shortcuts (word
@@ -230,7 +220,7 @@ A new interactive Bash or zsh shell runs `~/.local/bin/tmux-pick`, which
 lists running tmux sessions to attach to, plus **New session...** and **No
 tmux**. `Esc` means no tmux, and detaching from tmux returns to the plain shell.
 
-It stays out of the way inside tmux, nvim's `:terminal`, VS Code's terminal and
+It stays out of the way inside tmux, nvim's `:terminal`, Zed's and VS Code's terminals and
 shells started from a shell that already asked. To skip it, set `NO_TMUX=1`
 in the environment.
 
@@ -465,6 +455,26 @@ needs. A clone alone does not isolate the process from your home directory.
 Review the diff and apply it to the live dotfiles from your own shell.
 Keep the usual project hooks and CI checks, and do pushes yourself.
 
+## Zed
+
+Zed reads `.config/zed/settings.json` on Linux and macOS. The settings turn off
+telemetry and edit predictions, which send the code around the cursor to
+Zed's servers; Zed's agent panel is separate and keeps working. They set
+JetBrains Mono, rulers at 80 and 120 columns, soft wrap, relative line
+numbers, saving when focus leaves a file, formatting on save, LF for new
+files and the Prism palette for the terminal under One Dark. Formatting on
+save rewrites a whole file with the project's formatter or language server,
+so turn it off in a project's `.zed/settings.json` if the project isn't
+formatted that way.
+
+Zed on Windows reads `%APPDATA%\Zed\settings.json` instead, and writes its
+WSL connections (`wsl_connections`) and agent servers (`agent_servers`) into
+it, so the tracked file is not linked there. Copy the tracked settings into
+it by hand, keeping those two keys, and copy them again after changing the
+tracked file. Install JetBrains Mono on Windows too. A project opened in
+WSL takes the Windows settings: the WSL side's `~/.config/zed/settings.json`
+overrides only server-side settings, such as language server paths.
+
 ## Line endings
 
 `.gitattributes` normalises every text file to LF in the repository and in the
@@ -479,7 +489,7 @@ are the exception and keep CRLF.
 | Shells | `.bashrc`, `.zshenv`, `.config/zsh/.zshrc`, `.config/zsh/.zprofile`, `.config/shell/common.sh` (shared by bash and zsh), `.inputrc`, `.config/starship.toml` |
 | Git | `.gitignore`, `.config/git/config`, `.config/git/ignore`, `.editorconfig` |
 | GnuPG, SSH, YubiKey | `.gnupg/*.conf`, `.ssh/config`, `.local/bin/pinentry-auto`, [YUBIKEY.md](YUBIKEY.md) |
-| Editors | `.config/nvim/`, `.config/Code/User/settings.json` |
+| Editors | `.config/nvim/`, `.config/zed/settings.json` |
 | AI | `.config/ai/AGENTS.md`, `.config/ai/REVIEW.md`, `.config/ai/agents/`, `.config/ai/skills/`, `.agents/skills`, `.claude/`, `.codex/`, `.config/opencode/`, `.local/bin/agent-usage` |
 | Terminal | `.config/ghostty/config`, `.config/tmux/tmux.conf`, `.local/bin/tmux-pick` |
 | Local checks | `.local/bin/dotfiles-check` |
@@ -525,10 +535,12 @@ Project `.tool-versions` files can be committed with the project.
 ## Colours
 
 Everything uses one terminal palette, "Prism": navy background, a spectrum
-of colours and an orange cursor. Ghostty and VS Code's terminal define the
+of colours and an orange cursor. Ghostty and Zed's terminal define the
 palette; zsh, starship, tmux, fzf and `git` use its ANSI colours, so they
 follow whichever terminal they run in. nvim has a matching scheme,
-`.config/nvim/colors/prism.lua`.
+`.config/nvim/colors/prism.lua`. Zed follows the system's light or dark
+mode and applies Prism to the terminal only under One Dark; under One
+Light, and for the cursor and selection, it uses the theme's own colours.
 
 To change a colour, change it in every terminal definition and in the nvim
 scheme. The one exception to ANSI-only is selection: zsh and tmux use the
@@ -538,7 +550,7 @@ too light to put text on.
 ## Fonts
 
 The fonts are JetBrains Mono for terminals and editors and Inter for
-interface text. Ghostty and VS Code ask for JetBrains Mono by name, and
+interface text. Ghostty and Zed ask for JetBrains Mono by name, and
 `.config/fontconfig/fonts.conf` makes them the default `monospace` and
 `sans-serif` for every other program. Until they are installed, programs fall
 back to the system fonts. On Debian:

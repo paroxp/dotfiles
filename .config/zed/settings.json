@@ -1,0 +1,63 @@
+// Zed reads this file on Linux and macOS. Zed on Windows reads
+// %APPDATA%\Zed\settings.json instead and writes its WSL connections and
+// agent servers there, so copy these settings into it by hand (see the
+// README). Under WSL, a server's own copy of this file overrides only
+// server-side settings, not the fonts, theme or telemetry.
+{
+  // No usage metrics or crash reports; both are on by default.
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  // No inline edit predictions: they send the code around the cursor to
+  // Zed's servers. The agent panel and its agents are separate.
+  "edit_predictions": {
+    "provider": "none"
+  },
+
+  "buffer_font_family": "JetBrains Mono",
+  "wrap_guides": [80, 120],
+  "soft_wrap": "editor_width",
+  "relative_line_numbers": "enabled",
+  "scroll_beyond_last_line": "off",
+
+  "autosave": "on_focus_change",
+  "format_on_save": "on",
+  // New files get LF even on Windows, whose default is CRLF. .editorconfig
+  // end_of_line, where a project sets it, wins.
+  "line_ending": "prefer_lf",
+
+  // Light or dark with the system. Prism is set for One Dark only.
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "One Dark"
+  },
+  // The terminal uses the Prism palette, as Ghostty does. Zed draws the
+  // terminal cursor and selection in the editor's colours, so those stay
+  // One Dark's. It paints the panel in terminal.background and text cells
+  // in terminal.ansi.background, so both are set.
+  "theme_overrides": {
+    "One Dark": {
+      "terminal.background": "#0C1226",
+      "terminal.ansi.background": "#0C1226",
+      "terminal.foreground": "#E6EAF5",
+      "terminal.ansi.black": "#141C38",
+      "terminal.ansi.red": "#F8616D",
+      "terminal.ansi.green": "#84CC16",
+      "terminal.ansi.yellow": "#FACC15",
+      "terminal.ansi.blue": "#60A5FA",
+      "terminal.ansi.magenta": "#F472B6",
+      "terminal.ansi.cyan": "#22D3EE",
+      "terminal.ansi.white": "#B8C0DE",
+      "terminal.ansi.bright_black": "#7482B3",
+      "terminal.ansi.bright_red": "#FF8A93",
+      "terminal.ansi.bright_green": "#A3E635",
+      "terminal.ansi.bright_yellow": "#FDE047",
+      "terminal.ansi.bright_blue": "#93C5FD",
+      "terminal.ansi.bright_magenta": "#F9A8D4",
+      "terminal.ansi.bright_cyan": "#67E8F9",
+      "terminal.ansi.bright_white": "#F3F5FB"
+    }
+  }
+}
