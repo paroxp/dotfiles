@@ -56,6 +56,7 @@
       "Edit(**/opencode.json*)",
       "Edit(**/.claude/settings*.json)",
       "Edit(~/.config/git/**)",
+      "Edit(**/.config/git/**)",
       "Edit(~/.config/shell/local.sh)",
       "Edit(~/.config/fish/local.fish)",
       "Edit(~/.config/tmux/local.conf)"

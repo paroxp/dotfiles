@@ -233,14 +233,18 @@ def check_agents():
         for sample in samples:
             require(effect(rules, "read", sample) == "deny",
                     f"OpenCode's {name} agent must deny reads of {sample}")
-        for path in ("~/.ssh/id_ed25519", "~/.gnupg/secring.gpg"):
+        # Every project-relative ask rule also matches inside these folders,
+        # so each must lose to their denial there.
+        edits = [f"{folder}/{r['resource'].replace('*', 'x')}" for r in opencode["permissions"]
+                 if r["action"] == "edit" and not r["resource"].startswith("~") for folder in ("~/.ssh", "~/.gnupg")]
+        for path in ("~/.ssh/id_ed25519", "~/.gnupg/secring.gpg", *edits):
             require(effect(rules, "edit", path) == "deny",
                     f"OpenCode's {name} agent must deny edits of {path}")
     require("~/.agents" in claude["sandbox"]["filesystem"]["denyWrite"],
             "Claude sandbox must deny writes to ~/.agents")
     edits = {r["resource"]: r["effect"] for r in opencode["permissions"] if r["action"] == "edit"}
     for pattern in (".codex/*.toml", ".config/ai/*", ".agents/*", ".config/opencode/*",
-                    ".claude/agents/*", ".claude/skills/*"):
+                    ".claude/agents/*", ".claude/skills/*", ".config/git/*"):
         glob = pattern + "*" if pattern.endswith("/*") else pattern
         for prefix in ("~/", "**/"):
             require(f"Edit({prefix}{glob})" in claude["permissions"]["ask"], f"Claude edit rule for {prefix}{glob}")
@@ -249,6 +253,12 @@ def check_agents():
             if path in ("~/.claude/agents/*", "~/.claude/skills/*"):
                 path = "~/.claude/*"
             require(edits.get(path) == "ask", f"OpenCode edit rule for {path}")
+
+    # A tag must be signed with the YubiKey's key, not quietly left unsigned.
+    require("Bash(git tag *--no-sign*)" in claude["permissions"]["deny"], "Claude must deny git tag --no-sign")
+    # OpenCode keeps command rules under "policies".
+    require(effect(opencode["policies"], "tool.use", "shell:git tag -a v1 --no-sign -m v1") == "deny",
+            "OpenCode must deny git tag --no-sign")
 
     profile = tomllib.loads((ROOT / ".codex/local.config.toml").read_text())
     require(profile["approval_policy"] == "never" and profile["sandbox_mode"] == "workspace-write"

@@ -8,7 +8,7 @@
 /.config/fish/local.fish
 /.config/tmux/local.conf
 
-# Keys, per-machine hosts, PIN hooks and sign-ins
+# Keys, per-machine hosts and agent settings, and sign-ins
 /.ssh/*
 !/.ssh/config
 /.gnupg/*

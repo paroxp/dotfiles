@@ -50,8 +50,6 @@
     {"action": "read", "resource": "~/.local/share/opencode/opencode.db*", "effect": "deny"},
     {"action": "read", "resource": "~/.config/opencode/service.json", "effect": "deny"},
     {"action": "read", "resource": "~/.local/state/opencode/service.json", "effect": "deny"},
-    {"action": "edit", "resource": "~/.ssh/*", "effect": "deny"},
-    {"action": "edit", "resource": "~/.gnupg/*", "effect": "deny"},
     // Ask before an agent changes what agents may do: their permissions,
     // hooks and global instructions. Gate and lint files are not asked
     // for: verify lists every change to them at handover, and hooks and
@@ -87,7 +85,13 @@
     {"action": "edit", "resource": ".claude/agents/*", "effect": "ask"},
     {"action": "edit", "resource": "*/.claude/agents/*", "effect": "ask"},
     {"action": "edit", "resource": ".claude/skills/*", "effect": "ask"},
-    {"action": "edit", "resource": "*/.claude/skills/*", "effect": "ask"}
+    {"action": "edit", "resource": "*/.claude/skills/*", "effect": "ask"},
+    {"action": "edit", "resource": ".config/git/*", "effect": "ask"},
+    {"action": "edit", "resource": "*/.config/git/*", "effect": "ask"},
+    // Last, as OpenCode applies the last matching rule: no ask rule above,
+    // such as */.config/git/*, may match a path inside these.
+    {"action": "edit", "resource": "~/.ssh/*", "effect": "deny"},
+    {"action": "edit", "resource": "~/.gnupg/*", "effect": "deny"}
   ],
   "policies": [
     {"action": "tool.use", "resource": "shell:git commit -n", "effect": "deny"},
